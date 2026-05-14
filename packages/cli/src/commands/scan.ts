@@ -221,17 +221,11 @@ function writeReport(
   domain: string,
   storage: SqliteStore,
 ): void {
-  const htmlPath = "report.html";
-  const jsonPath = "report.json";
-  const auditPath = "audit.json";
-  const manifestPath = "manifest.json";
-
-  writeFileSync(join(runDir, htmlPath), html, "utf-8");
-  writeFileSync(join(runDir, jsonPath), JSON.stringify(json, null, 2), "utf-8");
-  writeFileSync(
-    join(runDir, auditPath),
-    JSON.stringify({ scanId, findings: json.findings, byCheck: json.byCheck }, null, 2),
-    "utf-8",
+  const jsonContent = JSON.stringify(json, null, 2);
+  const auditContent = JSON.stringify(
+    { scanId, findings: json.findings, byCheck: json.byCheck },
+    null,
+    2,
   );
   const manifest = {
     scan_id: scanId,
@@ -246,24 +240,24 @@ function writeReport(
       size_bytes: a.sizeBytes,
     })),
   };
-  writeFileSync(join(runDir, manifestPath), JSON.stringify(manifest, null, 2), "utf-8");
-  for (const [path, content] of [
-    [htmlPath, html],
-    [jsonPath, JSON.stringify(json, null, 2)],
-    [auditPath, JSON.stringify({}, null, 2)],
-    [manifestPath, JSON.stringify(manifest, null, 2)],
-  ] as const) {
-    const kind =
-      path === htmlPath
-        ? "report-html"
-        : path === jsonPath
-          ? "report-json"
-          : path === auditPath
-            ? "audit-json"
-            : "manifest";
+  const manifestContent = JSON.stringify(manifest, null, 2);
+
+  const reportArtifacts: ReadonlyArray<{
+    path: string;
+    content: string;
+    kind: ArtifactRecord["kind"];
+  }> = [
+    { path: "report.html", content: html, kind: "report-html" },
+    { path: "report.json", content: jsonContent, kind: "report-json" },
+    { path: "audit.json", content: auditContent, kind: "audit-json" },
+    { path: "manifest.json", content: manifestContent, kind: "manifest" },
+  ];
+
+  for (const { path, content, kind } of reportArtifacts) {
+    writeFileSync(join(runDir, path), content, "utf-8");
     storage.insertArtifact({
       scanId,
-      kind: kind as ArtifactRecord["kind"],
+      kind,
       path,
       sha256: sha256(content),
       sizeBytes: Buffer.byteLength(content, "utf-8"),
