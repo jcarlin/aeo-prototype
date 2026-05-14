@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ScanId } from "./scan.js";
 
 export const CmsNameSchema = z.enum([
   "wordpress",
@@ -40,7 +41,7 @@ export interface SitemapEntry {
 }
 
 export interface CrawlResult {
-  readonly scanId: string;
+  readonly scanId: ScanId;
   readonly domain: string;
   readonly homeUrl: string;
   readonly pages: readonly CrawledPage[];

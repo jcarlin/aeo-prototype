@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ScanId } from "./scan.js";
 
 export const SeveritySchema = z.enum(["pass", "info", "warn", "fail"]);
 export type Severity = z.infer<typeof SeveritySchema>;
@@ -16,7 +17,7 @@ export const FindingSchema = z.object({
 export type AuditFinding = z.infer<typeof FindingSchema>;
 
 export interface AuditResult {
-  readonly scanId: string;
+  readonly scanId: ScanId;
   readonly score: number;
   readonly pointsEarned: number;
   readonly pointsPossible: number;

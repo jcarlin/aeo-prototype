@@ -7,7 +7,7 @@ import { z } from "zod";
 import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
-import type { ScanId, Vertical } from "../types/scan.js";
+import type { Vertical } from "../types/scan.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const PROMPT_SYSTEM = [
@@ -96,7 +96,7 @@ async function buildServiceNode(
       user: JSON.stringify({ businessName: input.crawl.domain, service, city: input.city }),
       temperature: 0,
       maxTokens: 200,
-      scanId: input.crawl.scanId as ScanId,
+      scanId: input.crawl.scanId,
     });
     description = result.description;
   } catch (err) {

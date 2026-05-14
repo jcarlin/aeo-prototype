@@ -58,7 +58,7 @@ export async function runAuditOrchestrator(opts: AuditOrchestratorOptions): Prom
 
 async function enforceBudget(opts: AuditOrchestratorOptions): Promise<void> {
   if (opts.budgetUsd === undefined) return;
-  const spent = await opts.modelProvider.totalCostUsd(opts.crawl.scanId as never);
+  const spent = await opts.modelProvider.totalCostUsd(opts.crawl.scanId);
   if (spent > opts.budgetUsd) {
     throw new BudgetExceededError(opts.crawl.scanId, opts.budgetUsd, spent);
   }

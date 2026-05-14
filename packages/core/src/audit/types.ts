@@ -15,12 +15,3 @@ export interface AuditInput {
   readonly modelProvider: ModelProvider;
   readonly vertical: Vertical;
 }
-
-export interface AuditResultInternal {
-  readonly scanId: string;
-  readonly score: number;
-  readonly pointsEarned: number;
-  readonly pointsPossible: number;
-  readonly findings: readonly AuditFinding[];
-  readonly byCheck: Readonly<Record<string, readonly AuditFinding[]>>;
-}

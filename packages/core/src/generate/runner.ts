@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
-import type { ArtifactRecord, ScanId } from "../types/scan.js";
+import type { ArtifactRecord } from "../types/scan.js";
 import { sha256 } from "../util/hash.js";
 import type { AssetGenerator, GenerateInput } from "./types.js";
 
@@ -30,7 +30,7 @@ export async function generateAssets(
       writeFileSync(dest, asset.content, "utf-8");
       const hash = sha256(asset.content);
       artifacts.push({
-        scanId: input.crawl.scanId as ScanId,
+        scanId: input.crawl.scanId,
         kind: generator.kind,
         path: generator.outputPath,
         sha256: hash,

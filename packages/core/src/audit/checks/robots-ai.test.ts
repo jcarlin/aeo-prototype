@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryModelProvider } from "../../llm/in-memory-provider.js";
 import type { CrawlResult } from "../../types/crawl.js";
+import type { ScanId } from "../../types/scan.js";
 import type { AuditInput } from "../types.js";
 import robotsAiCheck from "./robots-ai.js";
 
 function makeInput(robotsTxt: string | null): AuditInput {
   const crawl: CrawlResult = {
-    scanId: "test",
+    scanId: "01TESTSCANID" as ScanId,
     domain: "example.com",
     homeUrl: "https://example.com",
     pages: [],

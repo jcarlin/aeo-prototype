@@ -36,7 +36,7 @@ export async function runGeneratorOrchestrator(
 
 async function enforceBudget(opts: GeneratorOrchestratorOptions): Promise<void> {
   if (opts.budgetUsd === undefined) return;
-  const spent = await opts.input.modelProvider.totalCostUsd(opts.input.crawl.scanId as never);
+  const spent = await opts.input.modelProvider.totalCostUsd(opts.input.crawl.scanId);
   if (spent > opts.budgetUsd) {
     throw new BudgetExceededError(opts.input.crawl.scanId, opts.budgetUsd, spent);
   }

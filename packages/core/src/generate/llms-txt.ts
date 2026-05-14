@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
-import type { ScanId } from "../types/scan.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const PROMPT_SYSTEM = [
@@ -72,7 +71,7 @@ async function glossesFor(
       user: JSON.stringify({ urls: group.entries }),
       temperature: 0,
       maxTokens: Math.max(512, group.entries.length * 80),
-      scanId: input.crawl.scanId as ScanId,
+      scanId: input.crawl.scanId,
     });
     return result.glosses;
   } catch (err) {
