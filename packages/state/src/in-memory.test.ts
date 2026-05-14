@@ -1,4 +1,3 @@
-import type { ScanId } from "@aeo/core/types/scan";
 import { describe, expect, it } from "vitest";
 import { InMemoryStateStore } from "./in-memory.js";
 
@@ -12,15 +11,15 @@ describe("InMemoryStateStore", () => {
     });
     expect(ref.id).toBeTruthy();
 
-    let record = await store.get(ref.id as ScanId);
+    let record = await store.get(ref.id);
     expect(record?.state).toBe("queued");
 
     await store.transition(ref, "crawling");
-    record = await store.get(ref.id as ScanId);
+    record = await store.get(ref.id);
     expect(record?.state).toBe("crawling");
 
     await store.update(ref, { auditScore: 42, cms: "wix" });
-    record = await store.get(ref.id as ScanId);
+    record = await store.get(ref.id);
     expect(record?.auditScore).toBe(42);
     expect(record?.cms).toBe("wix");
 
@@ -32,7 +31,7 @@ describe("InMemoryStateStore", () => {
       pointsPossible: 10,
       message: "blocked",
     });
-    const stored = store.getStored(ref.id as ScanId);
+    const stored = store.getStored(ref.id);
     expect(stored?.artifacts.length).toBe(1);
     expect(stored?.findings.length).toBe(1);
   });

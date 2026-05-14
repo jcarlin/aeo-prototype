@@ -1,5 +1,5 @@
 import { logger } from "@aeo/core/observability/logger";
-import { PolicySchema, type ScanId, ScanStateSchema } from "@aeo/core/types/scan";
+import { PolicySchema, ScanStateSchema } from "@aeo/core/types/scan";
 import { createStateStore } from "@aeo/state/factory";
 import type { Command } from "commander";
 import { z } from "zod";
@@ -38,7 +38,7 @@ export function registerScanAllCommand(program: Command): void {
       let ok = 0;
       let failed = 0;
       for (const ref of refs) {
-        const record = await stateStore.get(ref.id as ScanId);
+        const record = await stateStore.get(ref.id);
         if (!record) continue;
         try {
           await runScan({

@@ -1,4 +1,3 @@
-import type { ScanId } from "@aeo/core/types/scan";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryStateStore } from "./in-memory.js";
 import { MultiplexStateStore } from "./multiplex.js";
@@ -43,7 +42,7 @@ describe("MultiplexStateStore", () => {
     const mux = new MultiplexStateStore(primary, makeFailingMirror());
     const ref = await mux.createScan({ domain: "y.example", vertical: "plumber", city: "Austin" });
     await mux.transition(ref, "audited");
-    expect((await primary.get(ref.id as ScanId))?.state).toBe("audited");
+    expect((await primary.get(ref.id))?.state).toBe("audited");
   });
 
   it("reads always come from primary", async () => {
@@ -52,7 +51,7 @@ describe("MultiplexStateStore", () => {
     const mirrorGet = vi.spyOn(mirror, "get");
     const mux = new MultiplexStateStore(primary, mirror);
     const ref = await mux.createScan({ domain: "z.example", vertical: "plumber", city: "Austin" });
-    await mux.get(ref.id as ScanId);
+    await mux.get(ref.id);
     expect(mirrorGet).not.toHaveBeenCalled();
   });
 });

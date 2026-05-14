@@ -5,14 +5,16 @@ import { runGeneratorOrchestrator } from "@aeo/agents/generator-orchestrator";
 import { crawlSite } from "@aeo/core/crawl/site";
 import { BudgetExceededError } from "@aeo/core/errors";
 import { createModelProvider } from "@aeo/core/llm/factory";
+import type { ModelProvider } from "@aeo/core/llm/types";
 import { logger } from "@aeo/core/observability/logger";
 import { renderHtmlReport } from "@aeo/core/report/html";
 import { buildReportJson } from "@aeo/core/report/json";
 import { SqliteStore } from "@aeo/core/storage/sqlite";
-import type { ArtifactRecord, ScanId } from "@aeo/core/types/scan";
+import type { ArtifactRecord, ScanId, ScanRef } from "@aeo/core/types/scan";
 import { PolicySchema, VerticalSchema } from "@aeo/core/types/scan";
 import { sha256 } from "@aeo/core/util/hash";
 import { createStateStore } from "@aeo/state/factory";
+import type { StateStore } from "@aeo/state/types";
 import type { Command } from "commander";
 import { Listr } from "listr2";
 import { ulid } from "ulid";
@@ -32,6 +34,28 @@ const ScanArgsSchema = z.object({
 });
 
 export type ScanArgs = z.infer<typeof ScanArgsSchema>;
+
+type CrawlOutput = Awaited<ReturnType<typeof crawlSite>>;
+type AuditOutput = Awaited<ReturnType<typeof runAuditOrchestrator>>;
+type GenerationOutput = Awaited<ReturnType<typeof runGeneratorOrchestrator>>;
+
+interface TaskContext {
+  crawl?: CrawlOutput;
+  audit?: AuditOutput;
+  generation?: GenerationOutput;
+}
+
+interface ScanRunDeps {
+  readonly args: ScanArgs;
+  readonly scanId: ScanId;
+  readonly domain: string;
+  readonly runDir: string;
+  readonly storage: SqliteStore;
+  readonly modelProvider: ModelProvider;
+  readonly stateStore: StateStore;
+  readonly stateRef: ScanRef;
+  readonly budgetUsd: number;
+}
 
 export function registerScanCommand(program: Command): void {
   program
@@ -92,105 +116,24 @@ export async function runScan(args: ScanArgs): Promise<{ outputDir: string; scan
     scanId,
   );
 
-  const tasks = new Listr<{
-    crawl?: Awaited<ReturnType<typeof crawlSite>>;
-    audit?: Awaited<ReturnType<typeof runAuditOrchestrator>>;
-    generation?: Awaited<ReturnType<typeof runGeneratorOrchestrator>>;
-  }>(
+  const deps: ScanRunDeps = {
+    args,
+    scanId,
+    domain,
+    runDir,
+    storage,
+    modelProvider,
+    stateStore,
+    stateRef,
+    budgetUsd: env.BUDGET_USD_PER_SCAN,
+  };
+
+  const tasks = new Listr<TaskContext>(
     [
-      {
-        title: "Crawl",
-        task: async (ctx) => {
-          await stateStore.transition(stateRef, "crawling");
-          ctx.crawl = await crawlSite(args.url, {
-            scanId,
-            maxPages: args.maxPages,
-            skipRender: args.noRender,
-            storage,
-          });
-          storage.updateScan(scanId, {
-            pagesCrawled: ctx.crawl.pages.length,
-            cms: ctx.crawl.cms.name,
-            jsOnlyPct: ctx.crawl.jsOnlyPct,
-          });
-        },
-      },
-      {
-        title: "Audit",
-        task: async (ctx) => {
-          if (!ctx.crawl) throw new Error("crawl missing");
-          ctx.audit = await runAuditOrchestrator({
-            crawl: ctx.crawl,
-            vertical: args.vertical,
-            modelProvider,
-            budgetUsd: env.BUDGET_USD_PER_SCAN,
-          });
-          await stateStore.transition(stateRef, "audited");
-          await stateStore.update(stateRef, {
-            auditScore: ctx.audit.score,
-            cms: ctx.crawl.cms.name,
-            jsOnlyPct: ctx.crawl.jsOnlyPct,
-            pagesCrawled: ctx.crawl.pages.length,
-          });
-          storage.updateScan(scanId, { auditScore: ctx.audit.score });
-          for (const finding of ctx.audit.findings) {
-            storage.insertFinding(scanId, finding);
-          }
-        },
-      },
-      {
-        title: "Generate assets",
-        task: async (ctx) => {
-          if (!ctx.crawl || !ctx.audit) throw new Error("crawl/audit missing");
-          ctx.generation = await runGeneratorOrchestrator({
-            input: {
-              crawl: ctx.crawl,
-              audit: ctx.audit,
-              vertical: args.vertical,
-              city: args.city,
-              policy: args.policy,
-              modelProvider,
-            },
-            outputDir: runDir,
-            budgetUsd: env.BUDGET_USD_PER_SCAN,
-          });
-          for (const artifact of ctx.generation.artifacts) {
-            storage.insertArtifact({
-              scanId,
-              kind: artifact.kind,
-              path: artifact.path,
-              sha256: artifact.sha256,
-              sizeBytes: artifact.sizeBytes,
-            });
-            await stateStore.attachArtifact(stateRef, artifact.kind, artifact.path);
-          }
-          await stateStore.transition(stateRef, "assets-generated");
-        },
-      },
-      {
-        title: "Render report",
-        task: async (ctx) => {
-          if (!ctx.crawl || !ctx.audit || !ctx.generation) {
-            throw new Error("missing inputs for report");
-          }
-          const html = renderHtmlReport({
-            crawl: ctx.crawl,
-            audit: ctx.audit,
-            vertical: args.vertical,
-            city: args.city,
-            artifacts: ctx.generation.artifacts,
-          });
-          const json = buildReportJson({
-            crawl: ctx.crawl,
-            audit: ctx.audit,
-            vertical: args.vertical,
-            city: args.city,
-            artifacts: ctx.generation.artifacts,
-          });
-          writeReport(runDir, html, json, ctx.generation.artifacts, scanId, domain, storage);
-          storage.updateScan(scanId, { auditScore: ctx.audit.score });
-        },
-      },
+      { title: "Crawl", task: (ctx) => crawlStep(ctx, deps) },
+      { title: "Audit", task: (ctx) => auditStep(ctx, deps) },
+      { title: "Generate assets", task: (ctx) => generateStep(ctx, deps) },
+      { title: "Render report", task: (ctx) => reportStep(ctx, deps) },
     ],
     { rendererOptions: { collapseSubtasks: false } },
   );
@@ -210,6 +153,91 @@ export async function runScan(args: ScanArgs): Promise<{ outputDir: string; scan
   } finally {
     storage.close();
   }
+}
+
+async function crawlStep(ctx: TaskContext, d: ScanRunDeps): Promise<void> {
+  await d.stateStore.transition(d.stateRef, "crawling");
+  ctx.crawl = await crawlSite(d.args.url, {
+    scanId: d.scanId,
+    maxPages: d.args.maxPages,
+    skipRender: d.args.noRender,
+    storage: d.storage,
+  });
+  d.storage.updateScan(d.scanId, {
+    pagesCrawled: ctx.crawl.pages.length,
+    cms: ctx.crawl.cms.name,
+    jsOnlyPct: ctx.crawl.jsOnlyPct,
+  });
+}
+
+async function auditStep(ctx: TaskContext, d: ScanRunDeps): Promise<void> {
+  if (!ctx.crawl) throw new Error("crawl missing");
+  ctx.audit = await runAuditOrchestrator({
+    crawl: ctx.crawl,
+    vertical: d.args.vertical,
+    modelProvider: d.modelProvider,
+    budgetUsd: d.budgetUsd,
+  });
+  await d.stateStore.transition(d.stateRef, "audited");
+  await d.stateStore.update(d.stateRef, {
+    auditScore: ctx.audit.score,
+    cms: ctx.crawl.cms.name,
+    jsOnlyPct: ctx.crawl.jsOnlyPct,
+    pagesCrawled: ctx.crawl.pages.length,
+  });
+  d.storage.updateScan(d.scanId, { auditScore: ctx.audit.score });
+  for (const finding of ctx.audit.findings) {
+    d.storage.insertFinding(d.scanId, finding);
+  }
+}
+
+async function generateStep(ctx: TaskContext, d: ScanRunDeps): Promise<void> {
+  if (!ctx.crawl || !ctx.audit) throw new Error("crawl/audit missing");
+  ctx.generation = await runGeneratorOrchestrator({
+    input: {
+      crawl: ctx.crawl,
+      audit: ctx.audit,
+      vertical: d.args.vertical,
+      city: d.args.city,
+      policy: d.args.policy,
+      modelProvider: d.modelProvider,
+    },
+    outputDir: d.runDir,
+    budgetUsd: d.budgetUsd,
+  });
+  for (const artifact of ctx.generation.artifacts) {
+    d.storage.insertArtifact({
+      scanId: d.scanId,
+      kind: artifact.kind,
+      path: artifact.path,
+      sha256: artifact.sha256,
+      sizeBytes: artifact.sizeBytes,
+    });
+    await d.stateStore.attachArtifact(d.stateRef, artifact.kind, artifact.path);
+  }
+  await d.stateStore.transition(d.stateRef, "assets-generated");
+}
+
+async function reportStep(ctx: TaskContext, d: ScanRunDeps): Promise<void> {
+  if (!ctx.crawl || !ctx.audit || !ctx.generation) {
+    throw new Error("missing inputs for report");
+  }
+  const html = renderHtmlReport({
+    crawl: ctx.crawl,
+    audit: ctx.audit,
+    vertical: d.args.vertical,
+    city: d.args.city,
+    artifacts: ctx.generation.artifacts,
+  });
+  const json = buildReportJson({
+    crawl: ctx.crawl,
+    audit: ctx.audit,
+    vertical: d.args.vertical,
+    city: d.args.city,
+    artifacts: ctx.generation.artifacts,
+  });
+  writeReport(d.runDir, html, json, ctx.generation.artifacts, d.scanId, d.domain, d.storage);
+  d.storage.updateScan(d.scanId, { auditScore: ctx.audit.score });
 }
 
 function writeReport(
