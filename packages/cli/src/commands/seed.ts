@@ -1,9 +1,9 @@
-import type { Command } from "commander";
-import { z } from "zod";
 import { logger } from "@aeo/core/observability/logger";
 import { VerticalSchema } from "@aeo/core/types/scan";
 import { createPlacesClient } from "@aeo/places/factory";
 import { createStateStore } from "@aeo/state/factory";
+import type { Command } from "commander";
+import { z } from "zod";
 
 const SeedArgsSchema = z.object({
   city: z.string().min(1),

@@ -1,14 +1,7 @@
-import robotsParserModule from "robots-parser";
 import { AI_BOTS, botsInCategory } from "../../ai-bots/registry.js";
+import { robotsParser } from "../../crawl/robots.js";
 import type { AuditFinding } from "../../types/audit.js";
 import type { AuditCheck, AuditInput } from "../types.js";
-
-type RobotsParserFn = (
-  url: string,
-  body: string,
-) => { isAllowed(url: string, ua?: string): boolean | undefined };
-const _mod = robotsParserModule as unknown as RobotsParserFn & { default?: RobotsParserFn };
-const robotsParser: RobotsParserFn = _mod.default ?? _mod;
 
 const CHECK_ID = "robots-ai";
 const WEIGHT = 10;

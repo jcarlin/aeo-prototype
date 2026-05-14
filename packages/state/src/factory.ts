@@ -18,11 +18,14 @@ export function createStateStore(opts: StateStoreFactoryOptions = {}): StateStor
   const airtableKey = process.env["AIRTABLE_API_KEY"];
   const baseId = process.env["AIRTABLE_BASE_ID"];
 
-  const primary: StateStore =
-    airtableKey && baseId
-      ? (logger.info("StateStore: using Airtable"),
-        new AirtableStateStore({ apiKey: airtableKey, baseId }))
-      : (logger.info("StateStore: using InMemory (no AIRTABLE_API_KEY)"), new InMemoryStateStore());
+  let primary: StateStore;
+  if (airtableKey && baseId) {
+    logger.info("StateStore: using Airtable");
+    primary = new AirtableStateStore({ apiKey: airtableKey, baseId });
+  } else {
+    logger.info("StateStore: using InMemory (no AIRTABLE_API_KEY)");
+    primary = new InMemoryStateStore();
+  }
 
   const mirrorEnabled = process.env["GITHUB_MIRROR_ENABLED"] === "true";
   if (!mirrorEnabled) return primary;

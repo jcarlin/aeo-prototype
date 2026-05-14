@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { findHomePage } from "../crawl/find-home.js";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
-import type { ScanId } from "../types/scan.js";
+import { extractBusinessName } from "./business-name.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const PROMPT_SYSTEM = [
@@ -27,26 +28,23 @@ export const llmsTxtGenerator: AssetGenerator = {
   outputPath: "artifacts/llms.txt",
   async generate(input: GenerateInput): Promise<GeneratedAsset> {
     const groups = groupPages(input.crawl.pages, input.crawl.homeUrl);
-    const businessName = extractBusinessName(input.crawl.pages, input.crawl.homeUrl);
+    const home =
+      findHomePage(input.crawl.pages, input.crawl.homeUrl) ?? input.crawl.pages[0] ?? null;
+    const businessName = extractBusinessName(home, input.crawl.domain);
     const summary = `${businessName} — ${input.vertical} serving ${input.city}.`;
-
-    // Get LLM glosses (one batch per section to keep payloads small)
-    const allEntries: Array<{ url: string; title: string; gloss: string; section: string }> = [];
-    for (const group of groups) {
-      const glosses = await glossesFor(group, input);
-      for (const e of group.entries) {
-        const found = glosses.find((g) => g.url === e.url);
-        allEntries.push({ ...e, section: group.section, gloss: found?.gloss ?? e.snippet });
-      }
-    }
 
     const lines: string[] = [];
     lines.push(`# ${businessName}`, "");
     lines.push(`> ${summary}`, "");
+    // One LLM batch per section, then emit Markdown link items inline.
+    // Glosses are keyed by URL inside each section so a single lookup beats
+    // a cross-section .find() pass.
     for (const group of groups) {
+      const glosses = await glossesFor(group, input);
+      const glossByUrl = new Map(glosses.map((g) => [g.url, g.gloss]));
       lines.push(`## ${group.section}`, "");
       for (const e of group.entries) {
-        const gloss = allEntries.find((a) => a.url === e.url)?.gloss ?? e.snippet;
+        const gloss = glossByUrl.get(e.url) ?? e.snippet;
         lines.push(`- [${e.title}](${e.url}): ${gloss}`);
       }
       lines.push("");
@@ -72,7 +70,7 @@ async function glossesFor(
       user: JSON.stringify({ urls: group.entries }),
       temperature: 0,
       maxTokens: Math.max(512, group.entries.length * 80),
-      scanId: input.crawl.scanId as ScanId,
+      scanId: input.crawl.scanId,
     });
     return result.glosses;
   } catch (err) {
@@ -117,24 +115,12 @@ function groupPages(pages: readonly CrawledPage[], homeUrl: string): readonly Gr
 function extractTitle(page: CrawledPage): string {
   const html = page.renderedHtml ?? page.staticHtml;
   const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (m && m[1]) return m[1].trim().slice(0, 80);
+  if (m?.[1]) return m[1].trim().slice(0, 80);
   return page.url;
 }
 
 function extractSnippet(page: CrawledPage): string {
   const html = page.renderedHtml ?? page.staticHtml;
   const m = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
-  return m && m[1] ? m[1].trim().slice(0, 160) : "Page on site.";
-}
-
-function extractBusinessName(pages: readonly CrawledPage[], homeUrl: string): string {
-  const normalizedHome = homeUrl.replace(/\/$/, "");
-  const home = pages.find((p) => p.url.replace(/\/$/, "") === normalizedHome) ?? pages[0];
-  if (!home) return "Site";
-  const html = home.renderedHtml ?? home.staticHtml;
-  const og = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)/i);
-  if (og && og[1]) return og[1].trim();
-  const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (t && t[1]) return t[1].split(/[|—\-–·]/)[0]?.trim() ?? "Site";
-  return "Site";
+  return m?.[1] ? m[1].trim().slice(0, 160) : "Page on site.";
 }

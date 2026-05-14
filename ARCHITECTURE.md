@@ -343,3 +343,25 @@ New significant decisions get a short ADR here. Format: date, decision, rational
 **Rationale:** Airtable already in CitationOS stack. SQLite needed for fast local queries on findings/crawls/llm-calls. GitHub Issues nice-to-have for visual board but not authoritative.
 
 **Alternatives considered:** Airtable only (rejected — record limits, slow per-page queries), SQLite only (rejected — no UI for non-engineers), Postgres (deferred to Phase 3).
+
+### ADR-004 — 2026-05-14 — Public surface is subpath exports; no bare-name imports
+
+**Decision:** Every `@aeo/*` package publishes its public API through `"exports": { "./subpath": "./dist/subpath.js" }` entries in `package.json`. There is **no** `index.ts` barrel and **no** `"."`/`main` entry. Consumers always write `import { x } from "@aeo/core/llm/types"`, never `import { x } from "@aeo/core"`.
+
+**Rationale:** This is what `AGENTS.md` §11 ("no barrel files") and `CONVENTIONS.md` ("Direct imports. Tree-shaking matters for the future bundled MCP server.") already mandate. The five `src/index.ts` stubs that existed at the start of the refactor pass (one per package, each just `export const PACKAGE_NAME = "@aeo/..."`) were unused, no consumer imported from them, and they confused depcruise into flagging real cross-package imports as orphans. Drop them.
+
+The codebase already has the helper-pattern alternative for situations where multiple modules want a single import: see `audit/checks/index.ts`, which exports `V1_CHECKS` as a registry array. That is the only legitimate use of an `index.ts` in this tree.
+
+**Alternatives considered:**
+  - Keep the stubs and add a real "."-entry barrel: rejected. Direct subpath imports are the documented convention, tree-shake better, and avoid the depcruise orphan-detection noise. Reverting would also reverse PR-13.
+  - Keep stubs without "." exports: rejected. The stubs aren't imported anywhere; "unused but compiled" is dead code.
+
+### Conventions reinforced by the May 2026 quality pass
+
+The refactor pass (`docs/REFACTOR-AUDIT.md`) crystallized a few tacit rules into hard ones, all already aligned with `CONVENTIONS.md`:
+
+- **`scanId` must be `ScanId`, never plain `string`.** The branding is load-bearing — `audit-orchestrator` formerly used `as never` to paper over the type mismatch. Six `as` casts came out when `CrawlResult.scanId` and `AuditResult.scanId` were promoted to `ScanId`.
+- **No `as unknown as`.** The robots-parser CJS-shape coercion is the cleanest counterexample of what to do instead (union narrow with `typeof`).
+- **HTTP responses are zod-parsed at the boundary** (Airtable rows, Google Places responses). Type-assertion-on-raw-JSON is forbidden.
+- **`templatesDir`, `findHomePage`, `extractBusinessName`, `enforceBudget`** are the canonical shared helpers; new code reaches for them rather than re-implementing.
+- **Hydration markers are owned by `crawl/compare.ts:HYDRATION_MARKERS`.** Any new marker goes there; `crawl/site.ts:mightBeHydrated` delegates.

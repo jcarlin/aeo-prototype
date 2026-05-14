@@ -32,7 +32,8 @@ export class GooglePlacesClient implements PlacesClient {
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": this.opts.apiKey,
-        "X-Goog-FieldMask": "places.displayName,places.websiteUri,places.formattedAddress,places.id",
+        "X-Goog-FieldMask":
+          "places.displayName,places.websiteUri,places.formattedAddress,places.id",
       },
       body: JSON.stringify({ textQuery: text, pageSize: query.limit ?? 10 }),
     });

@@ -26,7 +26,7 @@
       },
       "complexity": {
         "noBannedTypes": "error",
-        "useLiteralKeys": "warn"
+        "useLiteralKeys": "off"
       }
     }
   },
@@ -45,6 +45,10 @@
     },
     {
       "include": ["packages/core/src/audit/checks/*.ts"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      "include": ["vitest.config.ts"],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     }
   ]

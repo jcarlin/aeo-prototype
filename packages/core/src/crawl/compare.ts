@@ -1,7 +1,13 @@
 import * as cheerio from "cheerio";
 import type { PageRenderMode } from "../types/crawl.js";
 
-const HYDRATION_MARKERS = [
+/**
+ * Substrings whose presence in static HTML indicates a client-rendered shell.
+ * Single source of truth: `crawl/site.ts` uses {@link findHydrationMarkers}
+ * to decide whether to spend a Playwright render budget on a page; checks like
+ * `audit/checks/js-render` read the resulting `RenderingClassification`.
+ */
+export const HYDRATION_MARKERS: readonly string[] = [
   "__NEXT_DATA__",
   "data-reactroot",
   "ng-version",
@@ -22,13 +28,15 @@ export interface RenderingClassification {
   readonly isContentRich: boolean;
 }
 
-export function isContentRich(staticHtml: string): { rich: boolean; textLen: number; nodes: number } {
+export function isContentRich(staticHtml: string): {
+  rich: boolean;
+  textLen: number;
+  nodes: number;
+} {
   const $ = cheerio.load(staticHtml);
   $("script, style, noscript").remove();
   const text = $("body").text().trim();
-  const nodes = $("body *")
-    .filter((_, el) => $(el).text().trim().length > 20)
-    .length;
+  const nodes = $("body *").filter((_, el) => $(el).text().trim().length > 20).length;
   return { rich: text.length > 1000 && nodes > 10, textLen: text.length, nodes };
 }
 

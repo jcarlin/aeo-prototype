@@ -1,4 +1,4 @@
-import { z, type ZodTypeAny } from "zod";
+import { type ZodTypeAny, z } from "zod";
 
 /**
  * Minimal zod-to-JSON-Schema converter sized for the shapes used in this

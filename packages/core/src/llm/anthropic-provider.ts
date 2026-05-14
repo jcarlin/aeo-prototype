@@ -1,9 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { zodToJsonSchema } from "../util/zod-to-json-schema.js";
-import { z } from "zod";
 import { LlmError } from "../errors.js";
 import type { SqliteStore } from "../storage/sqlite.js";
 import type { ScanId } from "../types/scan.js";
+import { zodToJsonSchema } from "../util/zod-to-json-schema.js";
 import { costUsd } from "./pricing.js";
 import type {
   AgentEvent,
@@ -56,7 +55,7 @@ export class AnthropicModelProvider implements ModelProvider {
         tool_choice: { type: "tool", name: "respond" },
       });
     } catch (cause) {
-      throw new LlmError(`Anthropic API call failed`, model, cause);
+      throw new LlmError("Anthropic API call failed", model, cause);
     }
 
     const latencyMs = Date.now() - start;
@@ -80,25 +79,16 @@ export class AnthropicModelProvider implements ModelProvider {
     }
     const parsed = opts.schema.safeParse(toolUse.input);
     if (!parsed.success) {
-      throw new LlmError(
-        `Tool output did not match schema: ${parsed.error.message}`,
-        model,
-      );
+      throw new LlmError(`Tool output did not match schema: ${parsed.error.message}`, model);
     }
     return parsed.data;
   }
 
-  // biome-ignore lint/correctness/useYield: SDK call happens inside the loop
+  // Phase 2 will wire the Claude Agent SDK loop here; see ARCHITECTURE.md ADR-002.
+  // biome-ignore lint/correctness/useYield: intentionally throws until the SDK loop lands
   async *runAgent(_opts: AgentRunOptions): AsyncIterable<AgentEvent> {
-    // The Claude Agent SDK loop lives in packages/agents. This provider exposes
-    // the lower-level event stream that the orchestrator translates from. For
-    // v1 we implement runAgent as a single-pass `generate` so the boundary
-    // exists and Phase 2 can replace this with full SDK integration without
-    // touching callers. Subagent definitions and tool wrappers in @aeo/agents
-    // drive the actual SDK loop.
     throw new LlmError(
-      "AnthropicModelProvider.runAgent is implemented in @aeo/agents (calls @anthropic-ai/claude-agent-sdk). " +
-        "Use the AuditOrchestrator / GeneratorOrchestrator entry points.",
+      "AnthropicModelProvider.runAgent is not wired in v1. Use AuditOrchestrator or GeneratorOrchestrator (packages/agents/).",
       this.defaultModel,
     );
   }
@@ -122,6 +112,3 @@ export class AnthropicModelProvider implements ModelProvider {
     return 0;
   }
 }
-
-// re-export z so we can use it in this file; it was imported above for tool schemas
-void z;

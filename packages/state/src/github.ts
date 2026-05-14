@@ -1,5 +1,5 @@
-import { Octokit } from "@octokit/rest";
-import { ulid } from "ulid";
+import { StateStoreError } from "@aeo/core/errors";
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -8,8 +8,8 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
-import { StateStoreError } from "@aeo/core/errors";
+import { Octokit } from "@octokit/rest";
+import { ulid } from "ulid";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
 
 export interface GitHubStateStoreOptions {
@@ -48,8 +48,8 @@ export class GitHubStateStore implements StateStore {
       "state: queued",
       "---",
       "",
-      `## Summary`,
-      ``,
+      "## Summary",
+      "",
       `New audit scan queued for ${input.domain}.`,
     ].join("\n");
     try {
@@ -76,7 +76,7 @@ export class GitHubStateStore implements StateStore {
         issue_number,
       });
       const stateLabels = (data.labels ?? [])
-        .map((l) => (typeof l === "string" ? l : l.name ?? ""))
+        .map((l) => (typeof l === "string" ? l : (l.name ?? "")))
         .filter((n) => !n.startsWith("state:"));
       await this.octokit.issues.update({
         owner: this.owner,
@@ -97,6 +97,8 @@ export class GitHubStateStore implements StateStore {
     }
   }
 
+  // Patch fields live on the Airtable side; the issue body's YAML frontmatter
+  // is regenerated on `transition` so it doesn't need a separate update path.
   async update(_ref: ScanRef, _patch: ScanUpdatePatch): Promise<void> {
     return;
   }
@@ -115,14 +117,18 @@ export class GitHubStateStore implements StateStore {
     }
   }
 
+  // Findings live in SQLite (see SCHEMAS.md §"Airtable Scans table"); this
+  // mirror is write-only for state transitions and artifact pointers.
   async recordFinding(_ref: ScanRef, _finding: AuditFinding): Promise<void> {
     return;
   }
 
+  // Reads always come from Airtable; the mirror is intentionally write-only.
   async findByState(_state: ScanState): Promise<readonly ScanRef[]> {
     return [];
   }
 
+  // Reads always come from Airtable; the mirror is intentionally write-only.
   async get(_scanId: ScanId): Promise<ScanRecord | null> {
     return null;
   }

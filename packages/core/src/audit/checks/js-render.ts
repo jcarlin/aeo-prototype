@@ -1,3 +1,4 @@
+import { findHomePage } from "../../crawl/find-home.js";
 import type { AuditFinding } from "../../types/audit.js";
 import type { CrawledPage } from "../../types/crawl.js";
 import type { AuditCheck, AuditInput } from "../types.js";
@@ -29,10 +30,14 @@ const jsRenderCheck: AuditCheck = {
       ];
     }
 
-    const home = findHome(pages, homeUrl);
+    const home = findHomePage(pages, homeUrl);
     const homeJsOnly = home?.jsOnly ?? false;
     const jsOnlyCount = pages.filter((p) => p.jsOnly).length;
-    const examplePage = pickExampleJsOnlyPage(pages) ?? home ?? pages[0]!;
+    const firstPage = pages[0];
+    const examplePage = pickExampleJsOnlyPage(pages) ?? home ?? firstPage;
+    if (!examplePage) {
+      throw new Error("js-render: pages array is empty after non-empty guard (unreachable)");
+    }
 
     const exampleStaticLen = examplePage.staticTextLen;
     const exampleRenderedLen = examplePage.renderedTextLen ?? examplePage.staticTextLen;
@@ -93,15 +98,6 @@ const jsRenderCheck: AuditCheck = {
 };
 
 export default jsRenderCheck;
-
-function findHome(pages: readonly CrawledPage[], homeUrl: string): CrawledPage | null {
-  const normalized = homeUrl.replace(/\/$/, "");
-  return (
-    pages.find((p) => p.url.replace(/\/$/, "") === normalized) ??
-    pages.find((p) => p.url === homeUrl) ??
-    null
-  );
-}
 
 function pickExampleJsOnlyPage(pages: readonly CrawledPage[]): CrawledPage | null {
   const candidates = pages.filter((p) => p.jsOnly && p.renderedTextLen !== null);

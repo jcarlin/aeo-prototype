@@ -1,8 +1,8 @@
+import { logger } from "@aeo/core/observability/logger";
+import { PolicySchema, ScanStateSchema } from "@aeo/core/types/scan";
+import { createStateStore } from "@aeo/state/factory";
 import type { Command } from "commander";
 import { z } from "zod";
-import { logger } from "@aeo/core/observability/logger";
-import { PolicySchema, ScanStateSchema, type ScanId } from "@aeo/core/types/scan";
-import { createStateStore } from "@aeo/state/factory";
 import { runScan } from "./scan.js";
 
 const ScanAllArgsSchema = z.object({
@@ -38,7 +38,7 @@ export function registerScanAllCommand(program: Command): void {
       let ok = 0;
       let failed = 0;
       for (const ref of refs) {
-        const record = await stateStore.get(ref.id as ScanId);
+        const record = await stateStore.get(ref.id);
         if (!record) continue;
         try {
           await runScan({

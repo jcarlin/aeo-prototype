@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import Handlebars from "handlebars";
 import { botsInCategory } from "../ai-bots/registry.js";
 import { GenerationError } from "../errors.js";
 import type { Policy } from "../types/scan.js";
+import { templatesDir } from "./templates-dir.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const TEMPLATE_BY_POLICY: Readonly<Record<Policy, string>> = {
@@ -13,16 +13,9 @@ const TEMPLATE_BY_POLICY: Readonly<Record<Policy, string>> = {
   "block-all": "block-all.hbs",
 };
 
-function templatesDir(): string {
-  // packages/core/dist/generate/robots-txt.js → ../../../../templates/robots-txt
-  // packages/core/src/generate/robots-txt.ts → ../../../../templates/robots-txt
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "..", "..", "..", "templates", "robots-txt");
-}
-
 function loadTemplate(policy: Policy): HandlebarsTemplateDelegate {
   const file = TEMPLATE_BY_POLICY[policy];
-  const path = join(templatesDir(), file);
+  const path = join(templatesDir("robots-txt"), file);
   let body: string;
   try {
     body = readFileSync(path, "utf-8");

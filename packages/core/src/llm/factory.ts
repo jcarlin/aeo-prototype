@@ -16,8 +16,7 @@ export interface ModelProviderFactoryOptions {
  */
 export function createModelProvider(opts: ModelProviderFactoryOptions = {}): ModelProvider {
   const apiKey = process.env["ANTHROPIC_API_KEY"];
-  const defaultModel =
-    opts.defaultModel ?? process.env["MODEL_DEFAULT"] ?? "claude-sonnet-4-5";
+  const defaultModel = opts.defaultModel ?? process.env["MODEL_DEFAULT"] ?? "claude-sonnet-4-5";
 
   if (opts.dryRun) {
     logger.info({ reason: "dry-run" }, "ModelProvider: using InMemory");

@@ -3,8 +3,8 @@ import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import Database from "better-sqlite3";
 import type { Database as DatabaseType } from "better-sqlite3";
-import type { ArtifactKind, ScanId, ScanRecord, ScanState, Vertical } from "../types/scan.js";
 import type { AuditFinding } from "../types/audit.js";
+import type { ArtifactKind, ScanId, ScanRecord, ScanState, Vertical } from "../types/scan.js";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS scans (

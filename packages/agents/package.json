@@ -3,13 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js",
     "./audit-orchestrator": "./dist/audit-orchestrator.js",
-    "./generator-orchestrator": "./dist/generator-orchestrator.js",
-    "./load-persona": "./dist/load-persona.js"
+    "./generator-orchestrator": "./dist/generator-orchestrator.js"
   },
   "scripts": {
     "build": "tsc -b",

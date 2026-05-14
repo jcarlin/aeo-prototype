@@ -1,16 +1,44 @@
+import { StateStoreError } from "@aeo/core/errors";
+import type { AuditFinding } from "@aeo/core/types/audit";
+import {
+  type ArtifactKind,
+  type ScanId,
+  type ScanInput,
+  type ScanRecord,
+  type ScanRef,
+  ScanStateSchema,
+  VerticalSchema,
+} from "@aeo/core/types/scan";
+import type { ScanState } from "@aeo/core/types/scan";
 import Airtable from "airtable";
 import { ulid } from "ulid";
-import type {
-  ArtifactKind,
-  ScanId,
-  ScanInput,
-  ScanRecord,
-  ScanRef,
-  ScanState,
-} from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
-import { StateStoreError } from "@aeo/core/errors";
+import { z } from "zod";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
+
+/**
+ * Shape of one Airtable Scans row after passing through `record.fields()`.
+ * Field names mirror the columns documented in SCHEMAS.md §"Airtable Scans
+ * table". All cells are optional because Airtable strips empty fields from
+ * the response.
+ */
+const ScansAirtableRowSchema = z.object({
+  scan_id: z.string().optional(),
+  domain: z.string().optional(),
+  vertical: VerticalSchema.optional(),
+  city: z.string().optional(),
+  state: ScanStateSchema.optional(),
+  audit_score: z.number().nullable().optional(),
+  cms: z.string().nullable().optional(),
+  js_only_pct: z.number().nullable().optional(),
+  pages_crawled: z.number().nullable().optional(),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
+});
+type ScansAirtableRow = z.infer<typeof ScansAirtableRowSchema>;
+
+function parseRow(record: Airtable.Record<Airtable.FieldSet>): ScansAirtableRow {
+  return ScansAirtableRowSchema.parse(record.fields);
+}
 
 export interface AirtableStateStoreOptions {
   readonly apiKey: string;
@@ -111,13 +139,14 @@ export class AirtableStateStore implements StateStore {
 
   async findByState(state: ScanState): Promise<readonly ScanRef[]> {
     try {
-      const records = await this.table
-        .select({ filterByFormula: `{state} = "${state}"` })
-        .all();
-      return records.map((r) => ({
-        id: (r.get("scan_id") as string) as ScanId,
-        airtableId: r.id,
-      }));
+      const records = await this.table.select({ filterByFormula: `{state} = "${state}"` }).all();
+      return records.map((r) => {
+        const row = parseRow(r);
+        return {
+          id: (row.scan_id ?? "") as ScanId,
+          airtableId: r.id,
+        };
+      });
     } catch (cause) {
       throw new StateStoreError("Airtable findByState failed", cause);
     }
@@ -128,24 +157,23 @@ export class AirtableStateStore implements StateStore {
       const records = await this.table
         .select({ filterByFormula: `{scan_id} = "${scanId}"`, maxRecords: 1 })
         .all();
-      const row = records[0];
-      if (!row) return null;
-      const created = (row.get("created_at") as string) ?? new Date().toISOString();
-      const updated = (row.get("updated_at") as string) ?? created;
-      const airtableId = row.id;
+      const record = records[0];
+      if (!record) return null;
+      const row = parseRow(record);
+      const created = row.created_at ?? new Date().toISOString();
       return {
         id: scanId,
-        domain: (row.get("domain") as string) ?? "",
-        vertical: (row.get("vertical") as ScanRecord["vertical"]) ?? "other",
-        city: (row.get("city") as string) ?? "",
-        state: (row.get("state") as ScanState) ?? "queued",
-        auditScore: (row.get("audit_score") as number | null) ?? null,
-        cms: (row.get("cms") as string | null) ?? null,
-        jsOnlyPct: (row.get("js_only_pct") as number | null) ?? null,
-        pagesCrawled: (row.get("pages_crawled") as number | null) ?? 0,
+        domain: row.domain ?? "",
+        vertical: row.vertical ?? "other",
+        city: row.city ?? "",
+        state: row.state ?? "queued",
+        auditScore: row.audit_score ?? null,
+        cms: row.cms ?? null,
+        jsOnlyPct: row.js_only_pct ?? null,
+        pagesCrawled: row.pages_crawled ?? 0,
         createdAt: created,
-        updatedAt: updated,
-        airtableId,
+        updatedAt: row.updated_at ?? created,
+        airtableId: record.id,
       };
     } catch (cause) {
       throw new StateStoreError("Airtable get failed", cause);

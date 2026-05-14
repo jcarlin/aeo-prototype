@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { Command } from "commander";
 import { BudgetExceededError } from "@aeo/core/errors";
 import { logger } from "@aeo/core/observability/logger";
+import { Command } from "commander";
 import { registerDoctorCommand } from "./commands/doctor.js";
-import { registerScanCommand } from "./commands/scan.js";
 import { registerScanAllCommand } from "./commands/scan-all.js";
+import { registerScanCommand } from "./commands/scan.js";
 import { registerSeedCommand } from "./commands/seed.js";
 
 async function main(): Promise<void> {

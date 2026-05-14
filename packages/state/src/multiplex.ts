@@ -1,3 +1,5 @@
+import { logger } from "@aeo/core/observability/logger";
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -6,9 +8,24 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
-import { logger } from "@aeo/core/observability/logger";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
+
+/**
+ * Run a mirror-side write best-effort: log on failure, never throw. Returns
+ * the mirror's return value on success, or `undefined` on failure.
+ */
+async function runMirror<T>(
+  label: string,
+  fn: () => Promise<T>,
+  context: Record<string, unknown> = {},
+): Promise<T | undefined> {
+  try {
+    return await fn();
+  } catch (err) {
+    logger.warn({ ...context, err }, `Mirror ${label} failed (continuing)`);
+    return undefined;
+  }
+}
 
 /**
  * Writes to `primary` authoritatively; fires `mirror` best-effort (errors
@@ -28,40 +45,30 @@ export class MultiplexStateStore implements StateStore {
 
   async createScan(input: ScanInput, id?: ScanId): Promise<ScanRef> {
     const primaryRef = await this.primary.createScan(input, id);
-    try {
-      const mirrorRef = await this.mirror.createScan(input, primaryRef.id);
-      return { ...primaryRef, ...(mirrorRef.githubIssue ? { githubIssue: mirrorRef.githubIssue } : {}) };
-    } catch (err) {
-      logger.warn({ err }, "Mirror createScan failed (continuing)");
-      return primaryRef;
+    const mirrorRef = await runMirror("createScan", () =>
+      this.mirror.createScan(input, primaryRef.id),
+    );
+    if (mirrorRef?.githubIssue !== undefined) {
+      return { ...primaryRef, githubIssue: mirrorRef.githubIssue };
     }
+    return primaryRef;
   }
 
   async transition(ref: ScanRef, to: ScanState, meta?: Record<string, unknown>): Promise<void> {
     await this.primary.transition(ref, to, meta);
-    try {
-      await this.mirror.transition(ref, to, meta);
-    } catch (err) {
-      logger.warn({ err, to }, "Mirror transition failed (continuing)");
-    }
+    await runMirror("transition", () => this.mirror.transition(ref, to, meta), { to });
   }
 
   async update(ref: ScanRef, patch: ScanUpdatePatch): Promise<void> {
     await this.primary.update(ref, patch);
-    try {
-      await this.mirror.update(ref, patch);
-    } catch (err) {
-      logger.warn({ err }, "Mirror update failed (continuing)");
-    }
+    await runMirror("update", () => this.mirror.update(ref, patch));
   }
 
   async attachArtifact(ref: ScanRef, kind: ArtifactKind, location: string): Promise<void> {
     await this.primary.attachArtifact(ref, kind, location);
-    try {
-      await this.mirror.attachArtifact(ref, kind, location);
-    } catch (err) {
-      logger.warn({ err, kind }, "Mirror attachArtifact failed (continuing)");
-    }
+    await runMirror("attachArtifact", () => this.mirror.attachArtifact(ref, kind, location), {
+      kind,
+    });
   }
 
   async recordFinding(ref: ScanRef, finding: AuditFinding): Promise<void> {

@@ -1,4 +1,4 @@
-import { ulid } from "ulid";
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -7,7 +7,7 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
+import { ulid } from "ulid";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
 
 interface StoredScan {

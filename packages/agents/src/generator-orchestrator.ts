@@ -2,7 +2,7 @@ import { V1_GENERATORS } from "@aeo/core/generate";
 import { generateAssets } from "@aeo/core/generate/runner";
 import type { GenerateRunResult } from "@aeo/core/generate/runner";
 import type { GenerateInput } from "@aeo/core/generate/types";
-import { BudgetExceededError } from "@aeo/core/errors";
+import { enforceBudget } from "@aeo/core/llm/budget";
 import { logger } from "@aeo/core/observability/logger";
 
 export interface GeneratorOrchestratorOptions {
@@ -26,18 +26,10 @@ export async function runGeneratorOrchestrator(
     "generate: orchestrator start",
   );
 
-  await enforceBudget(opts);
+  await enforceBudget(opts.input.modelProvider, opts.input.crawl.scanId, opts.budgetUsd);
   const result = await generateAssets(V1_GENERATORS, opts.input, opts.outputDir);
-  await enforceBudget(opts);
+  await enforceBudget(opts.input.modelProvider, opts.input.crawl.scanId, opts.budgetUsd);
 
   log.info({ artifacts: result.artifacts.length }, "generate: orchestrator complete");
   return result;
-}
-
-async function enforceBudget(opts: GeneratorOrchestratorOptions): Promise<void> {
-  if (opts.budgetUsd === undefined) return;
-  const spent = await opts.input.modelProvider.totalCostUsd(opts.input.crawl.scanId as never);
-  if (spent > opts.budgetUsd) {
-    throw new BudgetExceededError(opts.input.crawl.scanId, opts.budgetUsd, spent);
-  }
 }

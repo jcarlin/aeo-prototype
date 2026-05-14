@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InMemoryModelProvider } from "../llm/in-memory-provider.js";
 import type { AuditResult } from "../types/audit.js";
 import type { CrawlResult } from "../types/crawl.js";
+import type { ScanId } from "../types/scan.js";
 import { robotsTxtGenerator } from "./robots-txt.js";
 
 function makeInput(): {
@@ -12,8 +13,9 @@ function makeInput(): {
   policy: "allow-citations-block-training";
   modelProvider: InMemoryModelProvider;
 } {
+  const scanId = "01TESTSCANID" as ScanId;
   const crawl: CrawlResult = {
-    scanId: "test",
+    scanId,
     domain: "acme.example.com",
     homeUrl: "https://acme.example.com",
     pages: [],
@@ -23,7 +25,7 @@ function makeInput(): {
     jsOnlyPct: 0,
   };
   const audit: AuditResult = {
-    scanId: "test",
+    scanId,
     score: 0,
     pointsEarned: 0,
     pointsPossible: 100,

@@ -1,6 +1,6 @@
-import type { ArtifactRecord } from "../types/scan.js";
 import type { AuditResult } from "../types/audit.js";
 import type { CrawlResult } from "../types/crawl.js";
+import type { ArtifactRecord } from "../types/scan.js";
 
 export interface ReportJson {
   readonly scanId: string;

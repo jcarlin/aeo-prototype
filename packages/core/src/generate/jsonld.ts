@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-import * as cheerio from "cheerio";
+import { join } from "node:path";
 import Handlebars from "handlebars";
 import { z } from "zod";
+import { findHomePage } from "../crawl/find-home.js";
 import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
-import type { ScanId, Vertical } from "../types/scan.js";
+import type { Vertical } from "../types/scan.js";
+import { extractBusinessName, prettifyDomain } from "./business-name.js";
+import { templatesDir } from "./templates-dir.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const PROMPT_SYSTEM = [
@@ -19,13 +20,8 @@ const PROMPT_SYSTEM = [
 
 const DescriptionSchema = z.object({ description: z.string().min(20).max(220) });
 
-function templatesDir(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "..", "..", "..", "templates", "jsonld", "verticals");
-}
-
 function loadVerticalTemplate(vertical: Vertical): string {
-  const path = join(templatesDir(), `${vertical}.json`);
+  const path = join(templatesDir("jsonld", "verticals"), `${vertical}.json`);
   try {
     return readFileSync(path, "utf-8");
   } catch (cause) {
@@ -40,7 +36,7 @@ export const jsonldGenerator: AssetGenerator = {
   async generate(input: GenerateInput): Promise<GeneratedAsset> {
     const template = loadVerticalTemplate(input.vertical);
     const compiled = Handlebars.compile(template, { noEscape: true });
-    const homePage = findHome(input.crawl.pages, input.crawl.homeUrl);
+    const homePage = findHomePage(input.crawl.pages, input.crawl.homeUrl);
 
     const businessName = extractBusinessName(homePage, input.crawl.domain);
     const telephone = extractTelephone(input.crawl.pages) ?? "";
@@ -96,7 +92,7 @@ async function buildServiceNode(
       user: JSON.stringify({ businessName: input.crawl.domain, service, city: input.city }),
       temperature: 0,
       maxTokens: 200,
-      scanId: input.crawl.scanId as ScanId,
+      scanId: input.crawl.scanId,
     });
     description = result.description;
   } catch (err) {
@@ -113,32 +109,6 @@ async function buildServiceNode(
     description,
     provider: { "@id": `${baseUrl}/#organization` },
   };
-}
-
-function findHome(pages: readonly CrawledPage[], homeUrl: string): CrawledPage | null {
-  const norm = homeUrl.replace(/\/$/, "");
-  return pages.find((p) => p.url.replace(/\/$/, "") === norm) ?? null;
-}
-
-function extractBusinessName(home: CrawledPage | null, domain: string): string {
-  if (!home) return prettifyDomain(domain);
-  const $ = cheerio.load(home.renderedHtml ?? home.staticHtml);
-  const og = $('meta[property="og:site_name"]').attr("content")?.trim();
-  if (og) return og;
-  const title = $("title").first().text().trim();
-  if (title) {
-    const cleaned = title.split(/[|—\-–·]/)[0]?.trim();
-    if (cleaned && cleaned.length > 0 && cleaned.length < 80) return cleaned;
-  }
-  return prettifyDomain(domain);
-}
-
-function prettifyDomain(domain: string): string {
-  const root = domain.replace(/^www\./, "").split(".")[0] ?? domain;
-  return root
-    .split(/[-_]/)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
 }
 
 function extractTelephone(pages: readonly CrawledPage[]): string | null {
@@ -175,7 +145,7 @@ function stripTrailingSlash(url: string): string {
 }
 
 /** Stable key ordering for deterministic artifact bytes. */
-function sortKeys(key: string, value: unknown): unknown {
+function sortKeys(_key: string, value: unknown): unknown {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const sorted: Record<string, unknown> = {};
     const obj = value as Record<string, unknown>;
@@ -189,7 +159,5 @@ function sortKeys(key: string, value: unknown): unknown {
     }
     return sorted;
   }
-  // unused-var lint for key (keep param to match signature)
-  void key;
   return value;
 }
