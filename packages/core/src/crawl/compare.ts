@@ -1,7 +1,13 @@
 import * as cheerio from "cheerio";
 import type { PageRenderMode } from "../types/crawl.js";
 
-const HYDRATION_MARKERS = [
+/**
+ * Substrings whose presence in static HTML indicates a client-rendered shell.
+ * Single source of truth: `crawl/site.ts` uses {@link findHydrationMarkers}
+ * to decide whether to spend a Playwright render budget on a page; checks like
+ * `audit/checks/js-render` read the resulting `RenderingClassification`.
+ */
+export const HYDRATION_MARKERS: readonly string[] = [
   "__NEXT_DATA__",
   "data-reactroot",
   "ng-version",

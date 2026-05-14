@@ -5,7 +5,7 @@ import type { SqliteStore } from "../storage/sqlite.js";
 import type { CrawlResult, CrawledPage, SitemapEntry } from "../types/crawl.js";
 import type { ScanId } from "../types/scan.js";
 import { sha256 } from "../util/hash.js";
-import { compareRenderings, isContentRich } from "./compare.js";
+import { compareRenderings, findHydrationMarkers, isContentRich } from "./compare.js";
 import { BrowserPool, renderedFetch } from "./rendered.js";
 import { fetchRobots } from "./robots.js";
 import { discoverSitemap } from "./sitemap.js";
@@ -219,7 +219,5 @@ async function crawlOne(
 }
 
 function mightBeHydrated(html: string): boolean {
-  return /__NEXT_DATA__|data-reactroot|ng-version|window\.Wix|Static\.SQUARESPACE_CONTEXT|data-wf-page/.test(
-    html,
-  );
+  return findHydrationMarkers(html).length > 0;
 }

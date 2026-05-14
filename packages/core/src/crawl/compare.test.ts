@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { compareRenderings, findHydrationMarkers, isContentRich } from "./compare.js";
+import {
+  HYDRATION_MARKERS,
+  compareRenderings,
+  findHydrationMarkers,
+  isContentRich,
+} from "./compare.js";
 
 const RICH_HTML = `<!doctype html><html><body>
 <main>
@@ -49,5 +54,23 @@ describe("compareRenderings", () => {
   it("when no rendered HTML, classifies based on static richness", () => {
     expect(compareRenderings(RICH_HTML, null).mode).toBe("static-sufficient");
     expect(compareRenderings(SHELL_HTML, null).mode).toBe("js-only");
+  });
+});
+
+describe("HYDRATION_MARKERS", () => {
+  it("covers Next.js, Wix, Squarespace, Webflow, and generic SPA roots", () => {
+    expect(HYDRATION_MARKERS).toEqual(
+      expect.arrayContaining([
+        "__NEXT_DATA__",
+        "data-reactroot",
+        "ng-version",
+        "window.Wix",
+        "Static.SQUARESPACE_CONTEXT",
+        "data-wf-page",
+        '<div id="root"',
+        '<div id="__next"',
+        '<div id="app"',
+      ]),
+    );
   });
 });
