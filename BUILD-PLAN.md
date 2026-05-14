@@ -110,6 +110,8 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 
 ## Day 2 — Audit checks (6 of the 10-check rubric)
 
+> **v1 check list (canonical, per `AGENTS.md` §8):** `robots-ai` (10) + `llms-txt` (10) + `jsonld` (15) + `semantic-html` (15) + `token-budget` (15) + `js-render` (35) = 100 points. `meta-basics` rules are folded into `semantic-html`. No score renormalization is needed.
+
 ### Task 2.1 — `packages/core/src/audit/types.ts` + `runner.ts`
 
 - [ ] Type definitions: `AuditCheck`, `AuditInput`, `AuditFinding`, `AuditResult`
@@ -133,7 +135,22 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 
 **Acceptance:** Fixture with `Disallow: /` for `OAI-SearchBot` produces a `fail` finding with the expected message. Fixture with all-allow returns `pass` with 10/10 points.
 
-### Task 2.3 — `packages/core/src/audit/checks/jsonld-presence.ts` (weight: 15)
+### Task 2.3 — `packages/core/src/audit/checks/llms-txt.ts` (weight: 10)
+
+- [ ] Fetch `/llms.txt` from the domain root via the static fetcher
+- [ ] Validate against the llmstxt.org spec: single `# H1`, optional `> summary`, `## H2` section headers, Markdown link lists
+- [ ] Findings:
+  - `pass`: spec-valid with ≥ 1 section
+  - `warn`: present but invalid structure
+  - `warn` (lighter): missing entirely (default for SMB sites)
+  - `fail`: present but missing H1
+
+**Acceptance:** Fixture with a well-formed `llms.txt` returns `pass`; missing file returns `warn` with 4/10; malformed structure returns `warn` with 5/10.
+
+**Notes:**
+- The parser lives next to the check (`parseLlmsTxt`) and is reused by the `llms-txt` generator's self-test in Day 3.
+
+### Task 2.4 — `packages/core/src/audit/checks/jsonld.ts` (weight: 15)
 
 - [ ] For each crawled page, extract `<script type="application/ld+json">` blocks
 - [ ] Parse JSON; capture parse errors as findings
@@ -152,7 +169,7 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 - Use `schema-dts` types to validate known properties.
 - Don't over-validate against Google Rich Results spec in v1 — it's expensive and Google's validator API is not public.
 
-### Task 2.4 — `packages/core/src/audit/checks/js-render-diff.ts` (weight: 15)
+### Task 2.5 — `packages/core/src/audit/checks/js-render.ts` (weight: 35)
 
 - [ ] For each crawled page where we did both static and rendered fetches, compute:
   - `staticTextLen`, `renderedTextLen` from `cheerio` `.text()` on each
@@ -173,26 +190,32 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 - This is **the differentiated audit signal** for SMB AEO. Make the report render this prominently.
 - Frame the finding numerically: "When ChatGPT fetches `/services`, it receives X chars of content. Your site contains Y chars. ((Y-X)/Y)% is invisible."
 
-### Task 2.5 — `packages/core/src/audit/checks/semantic-html.ts` (weight: 10)
+### Task 2.6 — `packages/core/src/audit/checks/semantic-html.ts` (weight: 15)
+
+> **Folds in the rules originally listed as `meta-basics`.** A single check covers heading hierarchy, landmarks, alt text, and the title/meta/canonical/OG metadata rules.
 
 - [ ] Per page, parse with `cheerio` and check:
-  - exactly one `<h1>`
-  - no skipped heading levels (h1 → h3 without h2)
-  - landmark elements present (`<header>`, `<nav>`, `<main>`, `<footer>`)
+  - exactly one `<h1>`; no skipped heading levels
+  - landmark elements present (`<header>`, `<nav>`, `<main>`, `<article>`, `<footer>`) — need ≥ 3
   - images have `alt` attributes
-  - canonical link present
-- [ ] One finding per page with subseverity per rule
+  - `<link rel="canonical">` present
+  - `<title>` present, 10–60 chars
+  - `<meta name="description">` present, 50–160 chars
+  - `<meta property="og:title">` + `og:description` present
+  - `<meta name="viewport">` present
+- [ ] One site-level finding with per-page violation counts and a top-5 violation summary
 
-**Acceptance:** Fixture page with no `<h1>` returns a finding listing it as a violation; perfect fixture returns `pass` with 10/10.
+**Acceptance:** Fixture page with no `<h1>` or no canonical produces a fatal violation; perfect fixture returns `pass` with 15/15.
 
-### Task 2.6 — `packages/core/src/audit/checks/token-budget.ts` (weight: 10) + `meta-basics.ts` (weight: 10)
+### Task 2.7 — `packages/core/src/audit/checks/token-budget.ts` (weight: 15)
 
-- [ ] `token-budget`: Use `@mozilla/readability` to extract main content; tokenize with `js-tiktoken` (`o200k_base`). Flag pages over 8,000 tokens that aren't deep guides. Per-page evidence: token count.
-- [ ] `meta-basics`: `<title>` present and 10–60 chars; `<meta description>` present and 50–160 chars; `<link rel="canonical">` present and resolves; `<meta property="og:title">` and `og:description` present.
+- [ ] Use `@mozilla/readability` + `jsdom` to extract main content; tokenize with `js-tiktoken` (`o200k_base`).
+- [ ] Flag pages over 8,000 tokens (truncated by agents) and under 200 tokens (too thin to cite).
+- [ ] One site-level finding rolling up violations; severity scales with violation %.
 
-**Acceptance:** Both checks return findings with the expected severity on fixture pages.
+**Acceptance:** Fixture with all-thin pages returns `fail`; clean fixture returns `pass` with 15/15.
 
-### Task 2.7 — `packages/core/src/ai-bots/registry.ts`
+### Task 2.8 — `packages/core/src/ai-bots/registry.ts`
 
 - [ ] Hard-code an initial registry of AI bot user-agents with categories: `search`, `training`, `user-fetcher`, `opt-out-token`
 - [ ] Source: see `docs/AEO-RUBRIC.md` for the canonical list
@@ -208,7 +231,9 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 
 ---
 
-## Day 3 — Asset generators (2 assets)
+## Day 3 — Asset generators (4 assets)
+
+> **v1 generator list (canonical):** `robots-txt`, `jsonld`, `llms-txt`, `remediation`. All four ship in v1. Earlier drafts deferred `llms-txt` and `remediation` to Phase 2 — those notes are superseded.
 
 ### Task 3.1 — `packages/core/src/generate/types.ts` + `runner.ts`
 
@@ -254,7 +279,24 @@ Mark tasks `[x]` when complete. Add new tasks at the bottom of the relevant day,
 - LLM extraction prompt is versioned in `prompts/generate-jsonld-descriptions.md`.
 - The output is **a single `.jsonld` file** that the SMB pastes into their site's `<head>` inside a `<script type="application/ld+json">` tag. The report includes copy-paste instructions per CMS.
 
-**Day 3 end-of-day demo:** `pnpm exec tsx scripts/generate-demo.ts <audit-output>` produces a valid robots.txt and a valid schema.jsonld.
+### Task 3.4 — `packages/core/src/generate/llms-txt.ts`
+
+- [ ] Group crawled URLs into sections (Main, Services, Blog & insights, Other)
+- [ ] Deterministic skeleton: `# Title`, `> summary`, `## Section` headers with `[Title](url): gloss` bullets
+- [ ] LLM prose hole: per-URL gloss (≤ 80 chars), via `prompts/generator-llms-txt.md`, `temperature: 0`
+- [ ] Self-test: feed output back through Day 2's `llms-txt` audit check; must return `pass`
+
+**Acceptance:** Generated `llms.txt` round-trips through the audit check with a `pass` finding.
+
+### Task 3.5 — `packages/core/src/generate/remediation.ts`
+
+- [ ] Pick the CMS-specific Markdown template from `templates/remediation/<cms>.md` (one of: `wix`, `wordpress`, `squarespace`, `webflow`, `shopify`, `ghl`, `custom`, `unknown`)
+- [ ] Render with Handlebars against `{ jsOnly, jsOnlyPct, pagesCrawled, cms, vertical, city, domain }`
+- [ ] Wix template includes the "migrate to Wix Studio" callout when `jsOnly`
+
+**Acceptance:** Wix fixture with `jsOnlyPct >= 30` produces `remediation.md` containing the phrase "Wix Studio".
+
+**Day 3 end-of-day demo:** `pnpm exec tsx scripts/generate-demo.ts <audit-output>` produces all four artifacts: `robots.txt`, `schema.jsonld`, `llms.txt`, `remediation.md`.
 
 ---
 

@@ -55,13 +55,12 @@ These don't block but need to be answered by the end of the week, with the answe
 - **Default (if no answer):** Write the report copy as if this is a $497–$997 audit. Concrete, actionable, technical. Skip aspirational ROI language.
 - **Affects:** Day 4 Task 4.1.
 
-### Q7. Should we include `llms.txt` generation as a stretch goal for Day 5?
+### Q7. ~~Should we include `llms.txt` generation as a stretch goal for Day 5?~~ **RESOLVED — included in v1.**
 
-- It's genuinely easy (~3 hours): sitemap walk + LLM glosses + template.
-- Skipping it makes the v1 deliverable feel light.
-- Including it pushes us up against the time budget.
-- **Recommendation:** Skip for the demo. Include in Day 6+ work post-demo. The PRD already calls this out.
-- **Affects:** Day 5 Task 5.2 buffer time.
+- Resolved during build week: `llms.txt` is a v1 generator AND a v1 audit check (10 pts each).
+- Implementation: deterministic skeleton (URL grouping by section) + LLM-prose per-URL glosses via `prompts/generator-llms-txt.md`.
+- The generator self-tests by feeding output through the Day 2 audit check.
+- See `packages/core/src/generate/llms-txt.ts` and `packages/core/src/audit/checks/llms-txt.ts`.
 
 ### Q8. Do we need to handle authentication-gated SMB sites?
 
