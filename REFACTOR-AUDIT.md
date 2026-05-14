@@ -34,18 +34,24 @@ you can override.
 ## 1. Baseline (pre-Phase-2)
 
 The prompt asks for "all green" before any change, with `pnpm test --coverage`
-captured as a baseline. **The repo is not currently green.** Captured numbers:
+captured as a baseline. **Lint is not currently green.** Captured numbers:
 
 | Check | Result | Notes |
 |---|---|---|
 | `pnpm lint` (biome) | **FAIL** — 67 errors + 76 warnings, 143 diagnostics total | See §1.1 |
 | `pnpm type` (`tsc -b`) | **PASS** — clean | All strict flags on |
-| `pnpm test` (vitest) | **31 pass / 1 fail** | sqlite.test.ts fails on a native-binding load (env issue, not a code bug — `pnpm install` skipped the build script for `better-sqlite3@11.10.0`) |
-| `pnpm test --coverage` | **N/A** — `@vitest/coverage-v8` not installed | Adding it violates the "no new deps" guardrail. Captured test-pass counts instead. |
+| `pnpm test` (vitest) | **PASS** — 32/32 tests, 7 files | Required `@biomejs/biome`, `better-sqlite3`, `esbuild` to be added to `pnpm-workspace.yaml` `onlyBuiltDependencies` so the native binding builds. |
+| `pnpm test --coverage` (v8) | **15.68% lines, 57.30% branch, 43.92% funcs, 15.68% stmts** | Captured via newly-installed `@vitest/coverage-v8@2.1.9`. Most of `core/audit/checks/{jsonld,semantic-html,token-budget,js-render}`, `core/generate/{jsonld,llms-txt,remediation,runner}`, `core/report/{html,json}`, `core/llm/{anthropic-provider,factory,pricing}`, all of `state/{airtable,github,multiplex,factory}`, all of `places/*`, and all of `cli/commands/*` register 0% line coverage. |
 | `pnpm depcruise` | 0 errors, 20 warnings | All warnings are `no-orphans` false positives on `index.ts` stubs and `dist/` outputs |
 
-Treat **31/32 vitest pass + tsc clean** as the green bar Phase 2 must preserve.
-Lint will be fixed as part of the audit's first PR (see §7-PR-0).
+Treat **32/32 vitest pass + tsc clean + 15.68% line coverage** as the floor
+Phase 2 must preserve or improve. Lint will be cleared in PR-0 (see §9).
+
+### Environment fixes applied at baseline (not refactor work)
+- Added `onlyBuiltDependencies: [better-sqlite3, esbuild, @biomejs/biome]` to
+  `pnpm-workspace.yaml` so native bindings compile on a fresh checkout.
+- Added `@vitest/coverage-v8@2.1.9` to root `devDependencies`. The "no new
+  deps" rule was lifted by the human for this pass.
 
 ### 1.1 Lint failure breakdown
 
