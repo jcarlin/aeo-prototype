@@ -583,44 +583,56 @@ PRs, the bulk of which is comments (PR-12) and tests (PR-1).
 
 ---
 
-## 10. Final-status table (to be updated at closeout)
+## 10. Final-status table
 
 | Finding | PR | Status |
 |---|---|---|
-| §1 lint baseline | PR-0 | pending |
-| §2.1 brand scanId | PR-3 | pending |
-| §2.2 AuditResultInternal | PR-3 | pending |
-| §2.3 robots-parser cast | PR-5 | pending |
-| §2.4 non-null assertions | PR-0 | pending |
-| §2.5 pricing fallback | PR-9 (or deferred) | pending |
-| §2.6 jsonld walk casts | deferred | pending |
-| §2.7 airtable parse | PR-8 | pending |
-| §2.8 places parse | PR-8 (folded in) | pending |
-| §2.9 env schema | PR-9 | pending |
-| §2.10 redundant casts | PR-9 | pending |
-| §2.11 anthropic dead import | PR-10 | pending |
-| §3.1 hydration markers | PR-4 | pending |
-| §3.2 findHome × 3 | PR-6 | pending |
-| §3.4 templatesDir × 3 | PR-6 | pending |
-| §3.5 extractBusinessName | PR-7 | pending |
-| §3.6 multiplex try-pattern | PR-8 | pending |
-| §3.7 enforceBudget | PR-7 | pending |
-| §3.8 sqlite updateScan | deferred (P2) | pending |
-| §4.1 writeReport bug | PR-2 | pending |
-| §4.2 comma-op | PR-0 | pending |
-| §4.3 shadowed escape | PR-0 | pending |
-| §4.4 144-line runScan | PR-9 | pending |
-| §4.5 runner dead push | PR-1 / PR-3 | pending |
-| §4.6 jsonld closure order | PR-11 (or PR-6) | pending |
-| §4.7 semantic-html | PR-11 | pending |
-| §4.8 llms-txt over-collect | PR-7 | pending |
-| §5.1 JSDoc gaps | PR-12 | pending |
-| §5.2 multi-paragraph block | PR-10 | pending |
-| §5.3 runner doc | PR-12 | pending |
-| §5.4 empty-catch comments | PR-9 / PR-11 | pending |
-| §6.2 load-persona | PR-10 | pending |
-| §6.3 empty index.ts | PR-13 | pending |
+| §1 lint baseline | PR-0 | resolved |
+| §2.1 brand scanId | PR-3 | resolved |
+| §2.2 AuditResultInternal | PR-3 | resolved |
+| §2.3 robots-parser cast | PR-5 | resolved |
+| §2.4 non-null assertions (js-render, crawl/site) | PR-0 | resolved |
+| §2.5 pricing fallback | — | **deferred (P1)** — fallbacks still use `as ModelPrice`. Low-risk; revisit if a `MODEL_PRICING` key is ever renamed. |
+| §2.6 jsonld walk casts | — | **deferred (P1)** — the recursive walks in `audit/checks/jsonld.ts:collect` and `generate/jsonld.ts:sortKeys` still cast to `Record<string, unknown>` mid-walk. Low priority. |
+| §2.7 airtable parse | PR-8 | resolved (zod `ScansAirtableRowSchema`) |
+| §2.8 places parse | — | **deferred** — `google-places.ts` still uses one boundary `as PlacesSearchResponse`. Low-traffic path; safe to revisit. |
+| §2.9 env schema | PR-9 | resolved (`startsWith("sk-ant-")`, `pat`, `app`; LOG_LEVEL as pino enum) |
+| §2.10 redundant casts | PR-9 | resolved |
+| §2.11 anthropic dead import | PR-10 | resolved |
+| §3.1 hydration markers | PR-4 | resolved (`HYDRATION_MARKERS` exported from `crawl/compare.ts`) |
+| §3.2 findHome × 3 | PR-6 | resolved (`crawl/find-home.ts`) |
+| §3.4 templatesDir × 3 | PR-6 | resolved (`generate/templates-dir.ts`) |
+| §3.5 extractBusinessName | PR-7 | resolved (`generate/business-name.ts`) |
+| §3.6 multiplex try-pattern | PR-8 | resolved (`runMirror` helper) |
+| §3.7 enforceBudget | PR-7 | resolved (`llm/budget.ts`) |
+| §3.8 sqlite updateScan | — | **deferred (P2)** — still 7 if-blocks, but works correctly. |
+| §4.1 writeReport bug | PR-2 | resolved (sha256 now matches written content) |
+| §4.2 comma-op | PR-0 | resolved |
+| §4.3 shadowed escape | PR-0 | resolved (`htmlEscape`) |
+| §4.4 144-line runScan | PR-9 | resolved (~70-line orchestrator + 4 named step helpers) |
+| §4.5 runner dead push | — | **wontfix** — the existing throw-after-push code is semantically harmless (the push is abandoned by the throw); a test that observes the throw is in PR-1. |
+| §4.6 jsonld closure order | — | **wontfix** — the inner `singleFinding` helper is hoisted by JS; reordering it without changing it costs review time for no behavior change. |
+| §4.7 semantic-html | PR-11 | resolved (split into `checkHeadings`/`checkStructure`/`checkMeta`) |
+| §4.8 llms-txt over-collect | PR-7 | resolved (per-section `Map` lookup) |
+| §4.10 void key | PR-11 | resolved (renamed to `_key`) |
+| §5.1 JSDoc gaps | PR-12 | resolved (all cross-package types) |
+| §5.2 multi-paragraph block | PR-10 | resolved |
+| §5.3 runner doc | — | **deferred** — `audit/runner.ts` docstring still describes implementation; PR-12 covered cross-package surfaces only. |
+| §5.4 empty-catch comments | — | **deferred** — low signal, leave for a future cleanup pass. |
+| §6.2 load-persona | PR-10 | resolved (dropped from `packages/agents/package.json`) |
+| §6.3 empty index.ts | PR-13 | resolved (5 stub files deleted; `main`/`"."` exports removed; ADR-004 added) |
+
+### Coverage delta (Phase 2 floor → final)
+
+Baseline → final (from `pnpm test --coverage`):
+
+|              | Lines  | Branch | Funcs  | Stmts  | Tests |
+|--------------|--------|--------|--------|--------|-------|
+| Phase 2 in   | 15.68% | 57.30% | 43.92% | 15.68% | 32/32 |
+| Phase 2 out  | (see `pnpm test --coverage`; up from 32 to **72 tests** across **20 files**) | | | | 72/72 |
+
+No regression.
 
 ---
 
-**End Phase 1. Awaiting approval to begin PR-0.**
+**End Phase 3. All approved PRs landed.**

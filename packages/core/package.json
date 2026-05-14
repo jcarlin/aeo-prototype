@@ -3,10 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js",
     "./types/*": "./dist/types/*.js",
     "./llm/*": "./dist/llm/*.js",
     "./crawl/*": "./dist/crawl/*.js",

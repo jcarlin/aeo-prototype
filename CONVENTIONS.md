@@ -47,9 +47,24 @@ Rules are enforced via TypeScript strict mode, ESLint, and review. Where a rule 
 ### Required
 
 - **Explicit return types** on every exported function (helps with API stability)
-- **Named exports** only — no default exports except for the default `AuditCheck` in `audit/checks/*.ts` (registry pattern)
+- **Named exports** only — no default exports except for the default `AuditCheck` in `audit/checks/*.ts` (registry pattern) and the `vitest.config.ts` framework requirement
 - **`readonly`** on every interface field that doesn't legitimately mutate
-- **Branded types** for IDs to prevent mixing — `type ScanId = string & { readonly __brand: "ScanId" }`
+- **Branded types** for IDs to prevent mixing — `type ScanId = string & { readonly __brand: "ScanId" }`. **`CrawlResult.scanId`, `AuditResult.scanId`, etc. must use the brand, not plain `string`** — the brand is load-bearing, and `as ScanId` / `as never` casts are tells of a missing brand somewhere upstream.
+- **JSDoc on every cross-package export** — anything declared in a `package.json` `exports` subpath gets a short docstring describing the contract (not the implementation). See `packages/core/src/types/scan.ts` for the model.
+- **Public surface is subpath exports** — every `@aeo/*` package declares its public surface via `"exports": { "./subpath": "./dist/subpath.js" }`. No barrel `index.ts`, no bare-name imports (`import { x } from "@aeo/core"` is wrong; `import { x } from "@aeo/core/llm/types"` is right). See ARCHITECTURE.md ADR-004. The one exception is `audit/checks/index.ts`, which is a registry of the audit checks, not a barrel.
+
+### Shared helpers (reach for these, don't reinvent)
+
+When you need any of the following, use the existing helper:
+
+- **Find the home page in a crawl** → `@aeo/core/crawl/find-home` (`findHomePage`).
+- **Resolve a templates dir** → `@aeo/core/generate/templates-dir` (`templatesDir("robots-txt")` etc.).
+- **Extract a business name from a crawled home page** → `@aeo/core/generate/business-name` (`extractBusinessName`).
+- **Enforce per-scan LLM budget** → `@aeo/core/llm/budget` (`enforceBudget(provider, scanId, budgetUsd)`).
+- **Best-effort mirror write** → the `runMirror` helper at the top of `packages/state/src/multiplex.ts`.
+- **Hydration markers** → `HYDRATION_MARKERS` exported from `@aeo/core/crawl/compare`. Don't write a second list.
+
+If you find yourself re-implementing any of these, the answer is almost always "import from the helper module instead."
 
 ---
 
