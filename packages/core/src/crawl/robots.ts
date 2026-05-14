@@ -1,12 +1,6 @@
 import robotsParserModule from "robots-parser";
 import { staticFetch } from "./static.js";
 
-// robots-parser's TS shipping is awkward in NodeNext+esModuleInterop; both the
-// default and the namespace can resolve as the function. Coerce to a callable.
-type RobotsParserFn = (url: string, body: string) => RobotsParser;
-const _mod = robotsParserModule as unknown as RobotsParserFn & { default?: RobotsParserFn };
-const robotsParser: RobotsParserFn = _mod.default ?? _mod;
-
 export interface RobotsParser {
   isAllowed(url: string, ua?: string): boolean | undefined;
   isDisallowed(url: string, ua?: string): boolean | undefined;
@@ -15,6 +9,16 @@ export interface RobotsParser {
   getSitemaps(): string[];
   getPreferredHost(): string | null;
 }
+
+type RobotsParserFn = (url: string, body: string) => RobotsParser;
+
+// robots-parser ships as a CJS module whose `module.exports` is the parser
+// function itself. Under NodeNext + esModuleInterop the default import may be
+// either the function or `{default: fn}` depending on the resolution mode.
+// Normalize once here and export a single typed callable to every consumer.
+const _candidate = robotsParserModule as RobotsParserFn | { default: RobotsParserFn };
+export const robotsParser: RobotsParserFn =
+  typeof _candidate === "function" ? _candidate : _candidate.default;
 
 export interface RobotsResult {
   readonly url: string;
