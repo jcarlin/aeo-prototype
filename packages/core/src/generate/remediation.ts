@@ -1,18 +1,13 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import Handlebars from "handlebars";
 import { logger } from "../observability/logger.js";
 import type { CmsName } from "../types/crawl.js";
+import { templatesDir } from "./templates-dir.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
-function templatesDir(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "..", "..", "..", "templates", "remediation");
-}
-
 function templatePathFor(cms: CmsName): string {
-  return join(templatesDir(), `${cms}.md`);
+  return join(templatesDir("remediation"), `${cms}.md`);
 }
 
 function loadTemplate(cms: CmsName): HandlebarsTemplateDelegate {

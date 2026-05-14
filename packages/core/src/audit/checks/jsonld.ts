@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { findHomePage } from "../../crawl/find-home.js";
 import type { AuditFinding } from "../../types/audit.js";
 import type { CrawledPage } from "../../types/crawl.js";
 import type { Vertical } from "../../types/scan.js";
@@ -129,15 +130,6 @@ const jsonldCheck: AuditCheck = {
 };
 
 export default jsonldCheck;
-
-function findHomePage(pages: readonly CrawledPage[], homeUrl: string): CrawledPage | null {
-  const normalized = homeUrl.replace(/\/$/, "");
-  return (
-    pages.find((p) => p.url.replace(/\/$/, "") === normalized) ??
-    pages.find((p) => p.url === homeUrl) ??
-    null
-  );
-}
 
 export function summarizeJsonld(page: CrawledPage): BlockSummary {
   const html = page.renderedHtml ?? page.staticHtml;

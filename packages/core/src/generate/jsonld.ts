@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import * as cheerio from "cheerio";
 import Handlebars from "handlebars";
 import { z } from "zod";
+import { findHomePage } from "../crawl/find-home.js";
 import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
 import type { Vertical } from "../types/scan.js";
+import { templatesDir } from "./templates-dir.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
 const PROMPT_SYSTEM = [
@@ -19,13 +20,8 @@ const PROMPT_SYSTEM = [
 
 const DescriptionSchema = z.object({ description: z.string().min(20).max(220) });
 
-function templatesDir(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "..", "..", "..", "templates", "jsonld", "verticals");
-}
-
 function loadVerticalTemplate(vertical: Vertical): string {
-  const path = join(templatesDir(), `${vertical}.json`);
+  const path = join(templatesDir("jsonld", "verticals"), `${vertical}.json`);
   try {
     return readFileSync(path, "utf-8");
   } catch (cause) {
@@ -40,7 +36,7 @@ export const jsonldGenerator: AssetGenerator = {
   async generate(input: GenerateInput): Promise<GeneratedAsset> {
     const template = loadVerticalTemplate(input.vertical);
     const compiled = Handlebars.compile(template, { noEscape: true });
-    const homePage = findHome(input.crawl.pages, input.crawl.homeUrl);
+    const homePage = findHomePage(input.crawl.pages, input.crawl.homeUrl);
 
     const businessName = extractBusinessName(homePage, input.crawl.domain);
     const telephone = extractTelephone(input.crawl.pages) ?? "";
@@ -113,11 +109,6 @@ async function buildServiceNode(
     description,
     provider: { "@id": `${baseUrl}/#organization` },
   };
-}
-
-function findHome(pages: readonly CrawledPage[], homeUrl: string): CrawledPage | null {
-  const norm = homeUrl.replace(/\/$/, "");
-  return pages.find((p) => p.url.replace(/\/$/, "") === norm) ?? null;
 }
 
 function extractBusinessName(home: CrawledPage | null, domain: string): string {
