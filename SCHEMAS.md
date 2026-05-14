@@ -305,11 +305,11 @@ A `robots-ai` finding on a site that blocks `OAI-SearchBot`:
 }
 ```
 
-A `js-render-diff` finding on a Wix site:
+A `js-render` finding on a Wix site:
 
 ```json
 {
-  "checkId": "js-render-diff",
+  "checkId": "js-render",
   "severity": "fail",
   "pointsEarned": 3,
   "pointsPossible": 15,

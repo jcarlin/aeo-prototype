@@ -32,25 +32,29 @@ The CLI accepts a URL, a vertical (`plumber`, `dentist`, `lawyer`, `contractor`,
 1. **Crawls up to 25 pages** of the target domain (sitemap-seeded, BFS-bounded)
 2. **Detects JS-only rendering** via static-vs-rendered DOM diff
 3. **Fingerprints the CMS** (WordPress, Wix, Squarespace, Webflow, Shopify, GoHighLevel, custom — best-effort)
-4. **Runs 6 audit checks** (subset of the full 10-check rubric):
-   - `robots-ai`: AI crawler allow/block analysis (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `OAI-SearchBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Bytespider`, `Meta-ExternalAgent`, `Amazonbot`)
-   - `jsonld-presence`: JSON-LD structured data detection and basic validation
-   - `js-render-diff`: percentage of content invisible to single-fetch agents
-   - `semantic-html`: heading hierarchy, landmarks, alt text (subset)
-   - `token-budget`: per-page tokens via `js-tiktoken`
-   - `meta-basics`: `<title>`, `<meta description>`, canonical, OG tags
-5. **Generates two deterministic assets**:
-   - A corrected `robots.txt` (templated, opinionated, opt-in/opt-out per bot category)
-   - A `LocalBusiness` + `Service` JSON-LD block (typed via `schema-dts`)
+4. **Runs 6 audit checks** (subset of the full 10-check rubric; canonical list in `AGENTS.md` §8):
+   - `robots-ai` (10 pts): AI crawler allow/block analysis (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`, `Googlebot`, `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, …)
+   - `llms-txt` (10 pts): `/llms.txt` presence and spec validation
+   - `jsonld` (15 pts): JSON-LD structured data detection and basic validation
+   - `semantic-html` (15 pts): heading hierarchy, landmarks, alt text, canonical, title, meta description, OG tags (the `meta-basics` rules are folded in)
+   - `token-budget` (15 pts): per-page tokens via `js-tiktoken` (`o200k_base`)
+   - `js-render` (35 pts): percentage of content invisible to single-fetch agents — **headline finding**
+
+   Total: 100 points (no score renormalization).
+5. **Generates four assets**:
+   - A corrected `robots.txt` (Handlebars template; three policies: `allow-citations`, `allow-citations-block-training`, `block-all`)
+   - A `LocalBusiness` + `WebSite` (+ `Service` nodes) JSON-LD `@graph`, typed via `schema-dts` and validated via `ajv`
+   - An `llms.txt` index with per-URL glosses (deterministic skeleton + LLM-prose holes)
+   - A CMS-specific `remediation.md` with copy-paste instructions
 6. **Writes a client-facing HTML report** (single self-contained file)
 7. **Persists the run** to Airtable (one row per scan) with state = `audited`
 8. **Optional**: mirrors to a GitHub issue with YAML frontmatter
 
 ### What the v1 CLI does NOT do
 
-- Generate `llms.txt` (Day 6+, easy add)
 - Generate `AGENTS.md` (structurally wrong for marketing sites — see gotcha in `AGENTS.md`)
 - Generate `agent-permissions.json` (spec too immature — defer)
+- Generate `llms-full.txt` (Phase 2; the spec's full-content variant is a separate effort)
 - Deploy assets to WordPress / GHL / etc. (Phase 2)
 - Run buyer-persona queries against Claude/GPT/Perplexity to measure citation rate (Phase 2 — the agent simulation layer)
 - Continuous monitoring or re-scanning (Phase 2)
@@ -66,10 +70,16 @@ The v1 is **done** when all of the following are true on a clean clone:
 2. `pnpm exec aeo scan https://acme-plumbing.com --vertical plumber --city "Austin, TX"` runs end-to-end in **under 3 minutes** on a representative SMB site (25 pages, mixed static/rendered).
 
 3. The scan produces:
-   - `out/acme-plumbing.com/<ISO-timestamp>/report.html` — single self-contained HTML, opens in any browser, shows audit findings + before/after artifacts + remediation guidance
-   - `out/acme-plumbing.com/<ISO-timestamp>/artifacts/robots.txt` — a corrected robots.txt the SMB can drop in at their domain root
-   - `out/acme-plumbing.com/<ISO-timestamp>/artifacts/schema.jsonld` — valid JSON-LD that passes a local schema-dts type check
-   - `out/acme-plumbing.com/<ISO-timestamp>/audit.json` — the structured audit findings (canonical machine-readable record)
+   - `out/acme-plumbing.com/<runId>/report.html` — single self-contained HTML (inline CSS), opens in any browser, shows audit findings + generated artifacts + remediation guidance
+   - `out/acme-plumbing.com/<runId>/report.json` — machine-readable mirror of the report
+   - `out/acme-plumbing.com/<runId>/audit.json` — structured audit findings (canonical machine-readable record)
+   - `out/acme-plumbing.com/<runId>/manifest.json` — sha256 + size for every generated artifact
+   - `out/acme-plumbing.com/<runId>/artifacts/robots.txt` — corrected robots.txt the SMB can drop in at their domain root
+   - `out/acme-plumbing.com/<runId>/artifacts/schema.jsonld` — JSON-LD `@graph` (LocalBusiness + WebSite + Service nodes), schema-dts-typed
+   - `out/acme-plumbing.com/<runId>/artifacts/llms.txt` — AI-readable site index (llmstxt.org spec)
+   - `out/acme-plumbing.com/<runId>/artifacts/remediation.md` — CMS-specific copy-paste instructions
+
+   `<runId>` is a ULID, naturally sortable. Re-scanning produces a fresh run directory; prior runs are preserved.
 
 4. The Airtable `Scans` table contains a new row with `domain`, `vertical`, `city`, `state=audited`, `audit_score`, `js_only` (bool), `cms`, `last_scan` (ISO), and a URL link to the HTML report.
 
@@ -79,13 +89,12 @@ The v1 is **done** when all of the following are true on a clean clone:
 
 7. Running the same scan twice produces identical artifacts byte-for-byte (modulo timestamp directory), enabling diff-based monitoring in Phase 2.
 
-8. The `StateStore` and `ModelProvider` interfaces are in place and the only entry points to their respective external systems.
+8. The `StateStore` and `ModelProvider` interfaces are in place and the only entry points to their respective external systems. Each ships an `InMemory*` impl (default when env keys are absent) and a real impl (gated on env presence). `aeo doctor` reports the active impl per adapter.
 
 ## Anti-goals (things we will be tempted to do — DON'T)
 
 - **Don't build a generic web crawler.** Build a crawler that solves the AEO audit. 25-page cap is a feature.
 - **Don't try to fix every AEO signal.** 6 checks beats 10 broken checks. Defer.
-- **Don't generate `llms.txt` in v1.** It's tempting because it's easy, but it eats a half-day and isn't in the value path for the first sales call.
 - **Don't auto-deploy assets.** Customer relationships hinge on the implementation conversation. v1 hands them files; v2 deploys.
 - **Don't gold-plate the HTML report.** Use a single design pass with one CSS file. Tailwind is overkill. Inline styles are fine.
 - **Don't ship a UI.** The CLI + HTML report + Airtable row is the entire surface area.

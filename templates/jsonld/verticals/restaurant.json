@@ -1,0 +1,28 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Restaurant",
+      "@id": "{{baseUrl}}/#organization",
+      "name": "{{businessName}}",
+      "url": "{{baseUrl}}",
+      "telephone": "{{telephone}}",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "{{city}}",
+        "addressRegion": "{{state}}",
+        "addressCountry": "{{country}}"
+      },
+      "servesCuisine": "American",
+      "priceRange": "$$",
+      "acceptsReservations": true
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{baseUrl}}/#website",
+      "url": "{{baseUrl}}",
+      "name": "{{businessName}}",
+      "publisher": { "@id": "{{baseUrl}}/#organization" }
+    }
+  ]
+}

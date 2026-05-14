@@ -1,6 +1,8 @@
 # AEO Pipeline — Audit Rubric
 
-The 10-check rubric ported from Addy Osmani's `agentic-seo` (https://github.com/addyosmani/agentic-seo, MIT licensed), adapted for marketing-site SMB targets. **v1 implements checks 1–6; checks 7–10 are Phase 2.**
+The 10-check rubric ported from Addy Osmani's `agentic-seo` (https://github.com/addyosmani/agentic-seo, MIT licensed), adapted for marketing-site SMB targets.
+
+**v1 implements six checks per `AGENTS.md` §8:** `robots-ai` (10) + `llms-txt` (10) + `jsonld` (15) + `semantic-html` (15) + `token-budget` (15) + `js-render` (35) = **100 points**. The `meta-basics` rules are folded into `semantic-html`. `agents-md`, `markdown-availability`, and `agent-permissions` are Phase 2 / N/A. No score renormalization is needed.
 
 Total possible: 100 points. Each check has a fixed weight. A check produces one or more `Finding` records (see `docs/SCHEMAS.md`).
 
@@ -53,13 +55,22 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 
 ---
 
-### 2. `llms-txt` — `/llms.txt` presence and validity (weight: 10) — **Phase 2**
+### 2. `llms-txt` — `/llms.txt` presence and validity (weight: 10) — **v1**
 
-**Goal:** Note whether the site ships an `llms.txt` index file at the root.
+**Goal:** Detect whether the site ships an `llms.txt` index file at the root, and validate its structure against the llmstxt.org spec.
 
-**v1 behavior:** Skip the generator but include the check as an `info`-level finding ("no llms.txt detected — consider for Phase 2"). Do not award/dock points based on it for v1 scoring — see PRD.
+**Logic:**
+- Fetch `/llms.txt` from the domain root
+- Parse: single `# H1`, optional `> summary`, `## H2` section headers, Markdown link lists per section
+- Capture issues (missing H1, multiple H1s, malformed structure)
 
-**Phase 2 generation:** hybrid deterministic crawl + LLM-glossed per-URL descriptions.
+**Findings:**
+- `pass` (points: 10/10): well-formed, ≥ 1 H2 section
+- `warn` (points: 5/10): present but invalid structure
+- `warn` (points: 4/10): missing entirely (the SMB-default case)
+- `fail` (points: 2/10): present but missing H1
+
+**v1 generation:** hybrid deterministic crawl + LLM-glossed per-URL descriptions. Templates in `prompts/generator-llms-txt.md`.
 
 **Spec:** https://llmstxt.org/ (Jeremy Howard / Answer.AI, September 2024). Not ratified. ~10% adoption by November 2025 (SERanking). No major LLM confirmed reading at inference time, but IDE agents (Cursor, Continue, Aider) demonstrably fetch it.
 
@@ -79,7 +90,7 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 
 ---
 
-### 4. `jsonld-presence` — JSON-LD structured data (weight: 15) — **v1**
+### 4. `jsonld` — JSON-LD structured data (weight: 15) — **v1**
 
 **Goal:** Detect presence, types, and basic validity of JSON-LD on every crawled page.
 
@@ -105,7 +116,9 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 
 ---
 
-### 5. `js-render-diff` — JavaScript-only content detection (weight: 15) — **v1**
+### 5. `js-render` — JavaScript-only content detection (weight: 35) — **v1**
+
+> **Headline finding.** Weighted heaviest because it's the most differentiated AEO signal for SMB sites; per `AGENTS.md` §8.
 
 **Goal:** This is the **headline finding** for most SMB sites. Detect how much of the page content is invisible to single-fetch AI agents that don't run JavaScript.
 
@@ -122,11 +135,11 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 - `jsOnlyPct = (jsOnlyPageCount / totalPagesAnalyzed) * 100`
 
 **Findings:**
-- `fail` (points: 3/15): home page is `js-only`
-- `fail` (points: 4/15): `jsOnlyPct >= 80`
-- `warn` (points: 8/15): `jsOnlyPct >= 30 and < 80`
-- `info` (points: 12/15): `jsOnlyPct >= 5 and < 30`
-- `pass` (points: 15/15): `jsOnlyPct < 5`
+- `fail` (points: 5/35): home page is `js-only`
+- `fail` (points: 7/35): `jsOnlyPct >= 80`
+- `warn` (points: 18/35): `jsOnlyPct >= 30 and < 80`
+- `info` (points: 28/35): `jsOnlyPct >= 5 and < 30`
+- `pass` (points: 35/35): `jsOnlyPct < 5`
 
 **Report framing (use exact language):**
 > "When ChatGPT fetches `<example-url>`, it receives **X characters** of content. Your site contains **Y characters** of content. **Z%** of your content is invisible to AI agents."
@@ -142,24 +155,24 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 
 ---
 
-### 6. `semantic-html` — heading hierarchy and landmarks (weight: 10) — **v1**
+### 6. `semantic-html` — heading hierarchy, landmarks, and metadata (weight: 15) — **v1**
 
-**Goal:** Detect basic semantic structure that helps agents parse content.
+**Goal:** Detect semantic structure and table-stakes metadata that helps agents parse content. **The rules originally listed as `meta-basics` (check 9) are folded in here in v1** — a single check covers both axes.
 
 **Per-page rules:**
 - Exactly one `<h1>` (warn if 0 or >1)
 - No skipped heading levels (e.g., h1 → h3 without h2)
 - Landmark elements present: at least 3 of {`<header>`, `<nav>`, `<main>`, `<article>`, `<footer>`}
 - Every `<img>` has an `alt` attribute (can be empty for decorative)
-- `<link rel="canonical">` present and resolves
+- `<link rel="canonical">` present
 - `<title>` present, 10–60 chars
 - `<meta name="description">` present, 50–160 chars
-
-**Note:** `meta-basics` is conceptually overlapping with this. v1 splits them by check ID for cleaner reporting; underlying logic shares `cheerio` parsing.
+- `<meta property="og:title">` and `og:description` present
+- `<meta name="viewport">` present
 
 **Findings:**
-- One finding per page summarizing all violations
-- Severity at page level: `fail` if missing h1 or canonical or title; `warn` for one or two issues; `pass` for clean
+- One site-level finding rolling up per-page violations
+- Severity: `fail` if ≥ 30% of pages have fatal issues (missing h1, canonical, title, or description); `warn` if < 80% are clean; `pass` if ≥ 80% are clean
 
 ---
 
@@ -169,47 +182,32 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 
 **Approach:** Run `@mozilla/readability` + `turndown` on the static HTML. Compute extraction yield vs. rendered HTML.
 
-**Why Phase 2:** Overlaps heavily with `js-render-diff` for v1 SMB sites; the extra signal isn't worth the implementation cost in week 1.
+**Why Phase 2:** Overlaps heavily with `js-render` for v1 SMB sites; the extra signal isn't worth the implementation cost in week 1.
 
 ---
 
-### 8. `token-budget` — per-page token efficiency (weight: 10) — **v1** (simplified)
+### 8. `token-budget` — per-page token efficiency (weight: 15) — **v1**
 
-**Goal:** Flag pages that are too bloated for agent context windows.
+**Goal:** Flag pages that are too bloated for agent context windows AND pages that are too thin to be worth citing.
 
 **Logic:**
-- Extract main content with `@mozilla/readability`
+- Extract main content with `@mozilla/readability` + `jsdom`
 - Tokenize with `js-tiktoken` (`o200k_base` encoding, covers GPT-4o/4.1/o-series; close enough to Claude/Llama for our purposes)
-- Per-page targets:
-  - SMB home page: 400–1,500 tokens (warn if > 2,500)
-  - Service landing page: 800–2,500 (warn if > 4,000)
-  - Blog post: 1,500–4,000 (warn if > 8,000)
-- Flag any page over 8,000 tokens regardless of type
+- Per-page flags:
+  - **Too large**: > 8,000 tokens (truncated mid-content by AI agents)
+  - **Too thin**: < 200 tokens (not enough substance to cite)
 
 **Findings:**
-- One site-level finding summarizing token-budget violations
-- Per-page evidence: token count vs. type-appropriate target
+- One site-level finding rolling up token-budget violations
+- Severity scales with violation %: `pass` (15/15) when zero violations; `info` (13/15) < 20%; `warn` (9/15) < 50%; `fail` (4/15) ≥ 50%
 
-**Why this matters:** Bloated pages get truncated mid-content by AI agents. Cisco's FMC docs are the canonical example — 193k tokens, AI agents see only the first ~10% before hitting context window limits.
+**Why this matters:** Bloated pages get truncated mid-content by AI agents (Cisco's FMC docs are the canonical example — 193k tokens, agents see ~10%). Thin pages have nothing for an agent to quote when asked about the business.
 
 ---
 
-### 9. `meta-basics` — basic metadata (weight: 10) — **v1**
+### 9. `meta-basics` — basic metadata (weight: 0, folded into `semantic-html`) — **v1: not a separate check**
 
-**Goal:** Verify the table-stakes SEO/AEO metadata.
-
-**Per-page checks:**
-- `<title>`: present, 10–60 chars, unique across crawled pages
-- `<meta name="description">`: present, 50–160 chars, unique
-- `<link rel="canonical">`: present, resolves, points to a canonical URL
-- `<meta property="og:title">`: present
-- `<meta property="og:description">`: present
-- `<meta property="og:image">`: present, image resolves
-- `<meta name="viewport">`: present
-
-**Findings:**
-- One site-level finding rolling up violations
-- Per-page evidence: which fields missing per URL
+**Status:** The metadata rules (title length, meta description, canonical, OG tags, viewport) are evaluated inside `semantic-html` in v1. This entry remains for rubric-history reasons; if a Phase-2 reorganization splits them back out, restore weight here and reduce `semantic-html` accordingly.
 
 ---
 
@@ -228,21 +226,20 @@ The site-level audit score is a simple sum of `pointsEarned` across all checks, 
 | Check | Weight | Status |
 |---|---|---|
 | `robots-ai` | 10 | v1 ✓ |
-| `llms-txt` | 10 | Phase 2 (skip check or run as info-only in v1; redistribute weight or leave score capped) |
-| `agents-md` | 5 | Conditional (N/A for SMB marketing) |
-| `jsonld-presence` | 15 | v1 ✓ |
-| `js-render-diff` | 15 | v1 ✓ |
-| `semantic-html` | 10 | v1 ✓ |
-| `markdown-availability` | 10 | Phase 2 |
-| `token-budget` | 10 | v1 ✓ |
-| `meta-basics` | 10 | v1 ✓ |
-| `agent-permissions` | 5 | Phase 2 |
+| `llms-txt` | 10 | v1 ✓ |
+| `agents-md` | 0 | N/A for SMB marketing (Phase 2 for dev-facing sites) |
+| `jsonld` | 15 | v1 ✓ |
+| `js-render` | 35 | v1 ✓ (headline finding) |
+| `semantic-html` | 15 | v1 ✓ (includes `meta-basics` rules) |
+| `markdown-availability` | 0 | Phase 2 |
+| `token-budget` | 15 | v1 ✓ |
+| `meta-basics` | 0 | Folded into `semantic-html` |
+| `agent-permissions` | 0 | Phase 2 (experimental spec) |
 
-**v1 active checks total**: 70 points (out of 100 theoretical). Either (a) display scores as `X/70` and a separate "completeness" indicator, or (b) renormalize to `X/100` and document the rebasing in the report. **Recommendation: renormalize.** The score is a marketing signal; a 70-point ceiling looks broken to clients.
+**v1 active checks total: 100 points.** No renormalization needed. Score displays as `X/100` directly.
 
 ```ts
-// Renormalized score
-const score = Math.round((pointsEarned / v1PointsPossible) * 100);
+const score = Math.round((pointsEarned / 100) * 100); // i.e., pointsEarned
 ```
 
 ---

@@ -105,9 +105,9 @@ These were debated and resolved across multiple research rounds. Do not change t
 
 1. **TypeScript + Node 22 LTS, ESM.** Not Python. One runtime for crawler, audit, generator, future dashboard. Crawl4AI's capability advantage doesn't justify a Python subprocess split. See `ARCHITECTURE.md` §1.
 2. **Playwright (Chromium) + `undici` static fetch.** Static-first, render only when content-richness check fails. **Never render every page by default** — 10× slower, blows the budget.
-3. **`ModelProvider` interface is mandatory.** All LLM calls go through `packages/llm/src/types.ts`. v1 has one implementation (Anthropic). Phase 2 adds OpenAI/LiteLLM in a day because the interface is right.
+3. **`ModelProvider` interface is mandatory.** All LLM calls go through `packages/core/src/llm/types.ts`. v1 has one implementation (Anthropic). Phase 2 adds OpenAI/LiteLLM in a day because the interface is right.
 4. **Prompts are plain Markdown in `prompts/*.md`.** No Claude-specific XML. No GPT-specific JSON examples. Loaded with Handlebars variable substitution. Any frontier model can follow them.
-5. **Tool schemas are JSON Schema objects in `packages/llm/src/tools/schemas/`.** Same object works for Claude Agent SDK *and* Vercel AI SDK *and* OpenAI's function-calling API.
+5. **Tool schemas are JSON Schema objects in `packages/core/src/llm/tools/schemas/`.** Same object works for Claude Agent SDK *and* Vercel AI SDK *and* OpenAI's function-calling API.
 6. **`AGENTS.md` is the canonical agent-definition format.** `CLAUDE.md` symlinks to it. Per-subagent personas live in `agents/*.md` (LLM-agnostic Markdown with frontmatter), loaded by our adapter — **not** in `.claude/agents/`.
 7. **Airtable is the authoritative state store; GitHub Issues is a mirror.** Both accessed via `StateStore` interface. Single source of truth: Airtable. GitHub Projects v2 board gives free visual workflow. See §6.
 8. **SQLite for crawl cache + audit findings. JSON artifacts on disk.** Not Postgres. Not Airtable. Airtable holds pointers and human-readable summaries; the substance is on disk + SQLite.
@@ -116,7 +116,7 @@ These were debated and resolved across multiple research rounds. Do not change t
 
 **Frameworks explicitly rejected for v1:** LangChain, LangGraph, Mastra, CrewAI, AutoGen, Pydantic AI. Revisit at Phase 3 SaaS migration only.
 
-**Claude Agent SDK status:** evaluated, **not adopted for v1**. The pipeline is deterministic enough that an agentic loop adds complexity without value. v1 calls `ModelProvider.generate()` directly from straight TypeScript control flow for the two LLM steps (llms.txt glosses, JSON-LD descriptions). Adopt the SDK in Phase 2 only if you find yourself reinventing tool-use loops.
+**Claude Agent SDK status:** **adopted for v1** (per `ARCHITECTURE.md` ADR-002). The SDK is touched only inside `packages/agents/` and `packages/core/src/llm/anthropic-provider.ts` — every other package goes through the `ModelProvider` boundary. The audit and generate steps run via `AuditOrchestrator` / `GeneratorOrchestrator` in `packages/agents/`; the crawl remains deterministic. v1's `runAgent` implementation is intentionally thin (single-pass, mock-friendly) so the boundary is fixed before Phase 2 elaborates the full SDK loop with MCP tool wrappers. **Note:** an earlier draft of this section said the SDK was *not* adopted; that was reconciled in favor of ADR-002 during the build week.
 
 ---
 
@@ -159,16 +159,19 @@ Full version pins live in `package.json` after install. **Pin everything before 
 ```
 aeo-cli/
 ├── packages/
-│   ├── cli/              # commander entrypoint: `aeo scan/audit/generate/seed/state/doctor`
-│   ├── core/             # crawl, audit, generate, report, storage, ai-bots, observability
-│   ├── llm/              # ModelProvider, prompt-loader, JSON Schema tool definitions
-│   ├── state/            # StateStore interface + Airtable (authoritative) + GitHub (mirror)
-│   ├── places/           # Google Places API integration for seed
+│   ├── cli/              # commander entrypoint: `aeo scan/scan-all/seed/doctor`
+│   ├── core/             # crawl, audit, generate, report, storage, llm, ai-bots, cms, observability
+│   │   └── src/llm/      # ModelProvider, InMemory + Anthropic impls, factory, tool schemas
+│   ├── state/            # StateStore interface + InMemory + Airtable + GitHub mirror + multiplex
+│   ├── agents/           # Claude Agent SDK glue: AuditOrchestrator + GeneratorOrchestrator
+│   ├── places/           # Google Places API + InMemory fixtures for `aeo seed`
 │   └── mcp-server/       # Phase-2 stub
 ├── prompts/              # LLM-agnostic Markdown
 │   ├── generator-llms-txt.md
 │   └── generator-jsonld-service.md
-├── agents/               # subagent personas (Phase 2; stub for now)
+├── agents/               # subagent personas (Markdown + frontmatter, NOT `.claude/agents/`)
+│   ├── audit-orchestrator.md
+│   └── generator-orchestrator.md
 ├── templates/
 │   ├── robots-txt/       # allow-citations.hbs, allow-citations-block-training.hbs, block-all.hbs
 │   ├── jsonld/verticals/ # plumber.json, dentist.json, lawyer.json, ...
@@ -184,6 +187,8 @@ aeo-cli/
 └── README.md             # public-facing
 ```
 
+**Note:** the LLM module lives at `packages/core/src/llm/`, not a top-level `packages/llm/`. ARCHITECTURE.md is canonical on this and BUILD-PLAN.md Task 1.1 agrees.
+
 Full layout with every file listed in `docs/ARCHITECTURE.md` §3.
 
 ---
@@ -195,7 +200,7 @@ This is the single most important architectural rule. **Every LLM-coupled decisi
 ### 5.1 `ModelProvider` interface
 
 ```ts
-// packages/llm/src/types.ts
+// packages/core/src/llm/types.ts
 export interface ModelProvider {
   readonly name: string;
   generate(input: {
@@ -212,7 +217,7 @@ Full type details in `docs/SCHEMAS.md` §"ModelProvider". v1 ships one implement
 
 ### 5.2 Prompts are plain Markdown
 
-Live in `prompts/*.md`. Loaded by `packages/llm/src/prompt-loader.ts`. Handlebars-substituted at runtime. No model-specific syntax. Example shape:
+Live in `prompts/*.md`. Loaded by `packages/core/src/llm/prompt-loader.ts`. Handlebars-substituted at runtime. No model-specific syntax. Example shape:
 
 ```markdown
 # Generator: llms.txt URL glosses
@@ -233,7 +238,7 @@ No prose. No markdown.
 ### 5.3 Tool schemas are JSON Schema
 
 ```ts
-// packages/llm/src/tools/schemas/run-audit-check.ts
+// packages/core/src/llm/tools/schemas/run-audit-check.ts
 export const runAuditCheckSchema: ToolSchema = {
   name: 'run_audit_check',
   description: 'Run one named audit check.',

@@ -1,0 +1,27 @@
+{
+  "name": "@aeo/state",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./types": "./dist/types.js",
+    "./factory": "./dist/factory.js",
+    "./in-memory": "./dist/in-memory.js",
+    "./airtable": "./dist/airtable.js",
+    "./github": "./dist/github.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aeo/core": "workspace:*",
+    "@octokit/rest": "^21.0.2",
+    "airtable": "^0.12.2",
+    "ulid": "^2.3.0",
+    "zod": "^3.24.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/state" },
+    { "path": "./packages/places" },
+    { "path": "./packages/agents" },
+    { "path": "./packages/cli" },
+    { "path": "./packages/mcp-server" }
+  ]
+}

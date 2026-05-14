@@ -14,19 +14,22 @@ aeo scan https://acme-plumbing.com --vertical plumber --city "Austin, TX"
 
 Produces, in under 3 minutes:
 
-- `out/acme-plumbing.com/<timestamp>/report.html` — a single-file HTML audit you can hand to the SMB
-- `out/acme-plumbing.com/<timestamp>/artifacts/robots.txt` — a corrected robots.txt that allows AI search bots
-- `out/acme-plumbing.com/<timestamp>/artifacts/schema.jsonld` — JSON-LD structured data for the home page
+- `out/acme-plumbing.com/<runId>/report.html` — single-file HTML audit you can hand to the SMB
+- `out/acme-plumbing.com/<runId>/report.json` + `audit.json` + `manifest.json` — machine-readable mirrors
+- `out/acme-plumbing.com/<runId>/artifacts/robots.txt` — corrected robots.txt that allows AI search bots
+- `out/acme-plumbing.com/<runId>/artifacts/schema.jsonld` — JSON-LD `@graph` (LocalBusiness + WebSite + Service nodes)
+- `out/acme-plumbing.com/<runId>/artifacts/llms.txt` — AI-readable site index (llmstxt.org spec)
+- `out/acme-plumbing.com/<runId>/artifacts/remediation.md` — CMS-specific copy-paste instructions
 - An Airtable row tracking the scan through `queued → audited → assets-generated → delivered`
 
-It detects six categories of AEO problems:
+It detects six categories of AEO problems (100-point rubric, canonical list in `AGENTS.md` §8):
 
-1. **AI crawlers blocked** in `robots.txt` (silent invisibility)
-2. **JS-only content** (most SMB sites are invisible to single-fetch AI agents)
-3. **No structured data** (JSON-LD missing or incomplete)
-4. **Broken semantic HTML** (heading hierarchy, landmarks, alt text)
-5. **Bloated pages** (exceeding agent context windows)
-6. **Missing metadata** (title, description, canonical, OG tags)
+1. **AI crawlers blocked** in `robots.txt` (10 pts) — silent invisibility
+2. **Missing `llms.txt`** (10 pts) — no AI-readable site index at the root
+3. **No structured data** (15 pts) — JSON-LD missing or incomplete
+4. **Broken semantic HTML / metadata** (15 pts) — heading hierarchy, landmarks, alt text, title, meta description, canonical, OG tags
+5. **Bloated or thin pages** (15 pts) — exceeding or undershooting agent context windows
+6. **JS-only content** (35 pts) — most SMB sites are invisible to single-fetch AI agents (headline finding)
 
 ---
 
@@ -75,12 +78,13 @@ Read `AGENTS.md` first. It points to the rest of `docs/`.
 | Feature | v1 | Phase 2 | Phase 3 |
 |---|:-:|:-:|:-:|
 | Single-domain scan | ✓ | | |
-| 6 audit checks | ✓ | | |
-| robots.txt + JSON-LD generation | ✓ | | |
-| HTML report | ✓ | | |
-| Airtable state | ✓ | | |
-| GitHub Issues mirror (optional) | ✓ | | |
-| llms.txt / llms-full.txt | | ✓ | |
+| 6 audit checks (100-point rubric) | ✓ | | |
+| robots.txt + JSON-LD + llms.txt + remediation generation | ✓ | | |
+| HTML report (single-file, inline CSS) | ✓ | | |
+| Airtable state (with InMemory fallback) | ✓ | | |
+| GitHub Issues mirror (optional, feature-flagged) | ✓ | | |
+| Claude Agent SDK orchestrators (thin v1; expanded loop in P2) | scaffolded | ✓ | |
+| `llms-full.txt` | | ✓ | |
 | Citation simulation (Claude/GPT/Perplexity queries) | | ✓ | |
 | Continuous monitoring (weekly re-scan + diff) | | ✓ | |
 | Auto-deploy to WordPress / GHL | | ✓ | |
