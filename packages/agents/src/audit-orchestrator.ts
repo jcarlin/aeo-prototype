@@ -1,7 +1,7 @@
 import { V1_CHECKS } from "@aeo/core/audit/checks";
 import { runAudit } from "@aeo/core/audit/runner";
 import type { AuditInput } from "@aeo/core/audit/types";
-import { BudgetExceededError } from "@aeo/core/errors";
+import { enforceBudget } from "@aeo/core/llm/budget";
 import type { ModelProvider } from "@aeo/core/llm/types";
 import { logger } from "@aeo/core/observability/logger";
 import type { AuditResult } from "@aeo/core/types/audit";
@@ -40,9 +40,9 @@ export async function runAuditOrchestrator(opts: AuditOrchestratorOptions): Prom
     vertical: opts.vertical,
   };
 
-  await enforceBudget(opts);
+  await enforceBudget(opts.modelProvider, opts.crawl.scanId, opts.budgetUsd);
   const result = await runAudit(V1_CHECKS, input);
-  await enforceBudget(opts);
+  await enforceBudget(opts.modelProvider, opts.crawl.scanId, opts.budgetUsd);
 
   log.info(
     {
@@ -54,12 +54,4 @@ export async function runAuditOrchestrator(opts: AuditOrchestratorOptions): Prom
     "audit: orchestrator complete",
   );
   return result;
-}
-
-async function enforceBudget(opts: AuditOrchestratorOptions): Promise<void> {
-  if (opts.budgetUsd === undefined) return;
-  const spent = await opts.modelProvider.totalCostUsd(opts.crawl.scanId);
-  if (spent > opts.budgetUsd) {
-    throw new BudgetExceededError(opts.crawl.scanId, opts.budgetUsd, spent);
-  }
 }

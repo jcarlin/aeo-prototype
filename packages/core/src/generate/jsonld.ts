@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import * as cheerio from "cheerio";
 import Handlebars from "handlebars";
 import { z } from "zod";
 import { findHomePage } from "../crawl/find-home.js";
@@ -8,6 +7,7 @@ import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
 import type { CrawledPage } from "../types/crawl.js";
 import type { Vertical } from "../types/scan.js";
+import { extractBusinessName, prettifyDomain } from "./business-name.js";
 import { templatesDir } from "./templates-dir.js";
 import type { AssetGenerator, GenerateInput, GeneratedAsset } from "./types.js";
 
@@ -109,27 +109,6 @@ async function buildServiceNode(
     description,
     provider: { "@id": `${baseUrl}/#organization` },
   };
-}
-
-function extractBusinessName(home: CrawledPage | null, domain: string): string {
-  if (!home) return prettifyDomain(domain);
-  const $ = cheerio.load(home.renderedHtml ?? home.staticHtml);
-  const og = $('meta[property="og:site_name"]').attr("content")?.trim();
-  if (og) return og;
-  const title = $("title").first().text().trim();
-  if (title) {
-    const cleaned = title.split(/[|—\-–·]/)[0]?.trim();
-    if (cleaned && cleaned.length > 0 && cleaned.length < 80) return cleaned;
-  }
-  return prettifyDomain(domain);
-}
-
-function prettifyDomain(domain: string): string {
-  const root = domain.replace(/^www\./, "").split(".")[0] ?? domain;
-  return root
-    .split(/[-_]/)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
 }
 
 function extractTelephone(pages: readonly CrawledPage[]): string | null {
