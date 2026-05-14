@@ -97,6 +97,8 @@ export class GitHubStateStore implements StateStore {
     }
   }
 
+  // Patch fields live on the Airtable side; the issue body's YAML frontmatter
+  // is regenerated on `transition` so it doesn't need a separate update path.
   async update(_ref: ScanRef, _patch: ScanUpdatePatch): Promise<void> {
     return;
   }
@@ -115,14 +117,18 @@ export class GitHubStateStore implements StateStore {
     }
   }
 
+  // Findings live in SQLite (see SCHEMAS.md §"Airtable Scans table"); this
+  // mirror is write-only for state transitions and artifact pointers.
   async recordFinding(_ref: ScanRef, _finding: AuditFinding): Promise<void> {
     return;
   }
 
+  // Reads always come from Airtable; the mirror is intentionally write-only.
   async findByState(_state: ScanState): Promise<readonly ScanRef[]> {
     return [];
   }
 
+  // Reads always come from Airtable; the mirror is intentionally write-only.
   async get(_scanId: ScanId): Promise<ScanRecord | null> {
     return null;
   }
