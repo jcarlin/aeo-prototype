@@ -1,0 +1,26 @@
+{
+  "name": "@aeo/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "aeo": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aeo/agents": "workspace:*",
+    "@aeo/core": "workspace:*",
+    "@aeo/places": "workspace:*",
+    "@aeo/state": "workspace:*",
+    "commander": "^12.1.0",
+    "listr2": "^8.2.5",
+    "playwright": "^1.50.0",
+    "ulid": "^2.3.0",
+    "zod": "^3.24.1"
+  }
+}

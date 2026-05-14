@@ -1,0 +1,32 @@
+{
+  "name": "aeo-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CLI that audits an SMB website for AI search visibility and generates the assets to fix what's missing.",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "clean": "pnpm -r exec rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type": "tsc -b",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "check": "pnpm lint && pnpm type && pnpm test",
+    "depcruise": "depcruise --config .dependency-cruiser.cjs packages"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.2",
+    "dependency-cruiser": "^16.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

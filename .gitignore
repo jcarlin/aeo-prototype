@@ -1,0 +1,28 @@
+node_modules
+.env.local
+.env
+*.local
+
+# Build outputs
+dist
+*.tsbuildinfo
+
+# Test
+coverage
+.vitest-cache
+
+# Generated artifacts (client data)
+out
+data
+
+# SQLite (lives at ~/.aeo-pipeline/state.db but also allowed locally)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# IDE
+.vscode
+.idea
+*.swp
+.DS_Store
