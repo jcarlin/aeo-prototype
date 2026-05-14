@@ -85,12 +85,16 @@ const semanticHtmlCheck: AuditCheck = {
 
 export default semanticHtmlCheck;
 
-function analyzePage(page: CrawledPage): PageReport {
-  const html = page.renderedHtml ?? page.staticHtml;
-  const $ = cheerio.load(html);
-  const violations: string[] = [];
+type CheerioRoot = ReturnType<typeof cheerio.load>;
 
-  // Heading hierarchy
+interface HeadingReport {
+  readonly h1Count: number;
+  readonly headingSkips: number;
+  readonly violations: readonly string[];
+}
+
+function checkHeadings($: CheerioRoot): HeadingReport {
+  const violations: string[] = [];
   const h1Count = $("h1").length;
   if (h1Count === 0) violations.push("missing <h1>");
   if (h1Count > 1) violations.push(`${h1Count} <h1> elements (should be 1)`);
@@ -99,67 +103,100 @@ function analyzePage(page: CrawledPage): PageReport {
   let prevLevel = 0;
   let skips = 0;
   for (const h of headings) {
-    const level = Number.parseInt(
-      (h as { tagName?: string; name?: string }).tagName?.[1] ?? "0",
-      10,
-    );
+    const tagName = (h as { tagName?: string }).tagName ?? "";
+    const level = Number.parseInt(tagName[1] ?? "0", 10);
     if (prevLevel > 0 && level > prevLevel + 1) skips++;
     prevLevel = level;
   }
   if (skips > 0) violations.push(`${skips} skipped heading level(s)`);
+  return { h1Count, headingSkips: skips, violations };
+}
 
-  // Landmarks
-  const landmarks = ["header", "nav", "main", "article", "footer"].filter(
+interface StructureReport {
+  readonly landmarkCount: number;
+  readonly imgsMissingAlt: number;
+  readonly hasCanonical: boolean;
+  readonly violations: readonly string[];
+}
+
+function checkStructure($: CheerioRoot): StructureReport {
+  const violations: string[] = [];
+  const landmarkCount = ["header", "nav", "main", "article", "footer"].filter(
     (sel) => $(sel).length > 0,
   ).length;
-  if (landmarks < 3) violations.push(`only ${landmarks} landmark element(s) (need ≥ 3)`);
-
-  // Images missing alt
+  if (landmarkCount < 3) {
+    violations.push(`only ${landmarkCount} landmark element(s) (need ≥ 3)`);
+  }
   const imgsMissingAlt = $("img:not([alt])").length;
   if (imgsMissingAlt > 0) violations.push(`${imgsMissingAlt} <img> without alt`);
-
-  // Canonical
   const hasCanonical = $("link[rel=canonical]").attr("href") !== undefined;
   if (!hasCanonical) violations.push("no <link rel=canonical>");
+  return { landmarkCount, imgsMissingAlt, hasCanonical, violations };
+}
 
-  // Title
+interface MetaReport {
+  readonly titleLen: number;
+  readonly metaDescLen: number;
+  readonly hasOgTitle: boolean;
+  readonly hasOgDescription: boolean;
+  readonly hasViewport: boolean;
+  readonly violations: readonly string[];
+}
+
+function checkMeta($: CheerioRoot): MetaReport {
+  const violations: string[] = [];
   const titleText = $("title").first().text().trim();
-  if (titleText.length === 0) violations.push("missing <title>");
-  else if (titleText.length < 10 || titleText.length > 60) {
+  if (titleText.length === 0) {
+    violations.push("missing <title>");
+  } else if (titleText.length < 10 || titleText.length > 60) {
     violations.push(`<title> length ${titleText.length} (target 10–60)`);
   }
-
-  // Meta description
   const metaDesc = $('meta[name="description"]').attr("content")?.trim() ?? "";
-  if (metaDesc.length === 0) violations.push("missing <meta name=description>");
-  else if (metaDesc.length < 50 || metaDesc.length > 160) {
+  if (metaDesc.length === 0) {
+    violations.push("missing <meta name=description>");
+  } else if (metaDesc.length < 50 || metaDesc.length > 160) {
     violations.push(`<meta description> length ${metaDesc.length} (target 50–160)`);
   }
-
-  // OG
   const hasOgTitle = $('meta[property="og:title"]').length > 0;
   const hasOgDescription = $('meta[property="og:description"]').length > 0;
   if (!hasOgTitle) violations.push("missing og:title");
   if (!hasOgDescription) violations.push("missing og:description");
-
-  // Viewport
   const hasViewport = $('meta[name="viewport"]').length > 0;
   if (!hasViewport) violations.push("missing <meta name=viewport>");
-
-  const fatal = h1Count === 0 || !hasCanonical || titleText.length === 0 || metaDesc.length === 0;
-
   return {
-    url: page.url,
-    h1Count,
-    headingSkips: skips,
-    landmarkCount: landmarks,
-    imgsMissingAlt,
-    hasCanonical,
     titleLen: titleText.length,
     metaDescLen: metaDesc.length,
     hasOgTitle,
     hasOgDescription,
     hasViewport,
+    violations,
+  };
+}
+
+function analyzePage(page: CrawledPage): PageReport {
+  const html = page.renderedHtml ?? page.staticHtml;
+  const $ = cheerio.load(html);
+  const headings = checkHeadings($);
+  const structure = checkStructure($);
+  const meta = checkMeta($);
+  const violations = [...headings.violations, ...structure.violations, ...meta.violations];
+  const fatal =
+    headings.h1Count === 0 ||
+    !structure.hasCanonical ||
+    meta.titleLen === 0 ||
+    meta.metaDescLen === 0;
+  return {
+    url: page.url,
+    h1Count: headings.h1Count,
+    headingSkips: headings.headingSkips,
+    landmarkCount: structure.landmarkCount,
+    imgsMissingAlt: structure.imgsMissingAlt,
+    hasCanonical: structure.hasCanonical,
+    titleLen: meta.titleLen,
+    metaDescLen: meta.metaDescLen,
+    hasOgTitle: meta.hasOgTitle,
+    hasOgDescription: meta.hasOgDescription,
+    hasViewport: meta.hasViewport,
     violations,
     fatal,
   };

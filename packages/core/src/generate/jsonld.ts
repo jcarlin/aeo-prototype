@@ -145,7 +145,7 @@ function stripTrailingSlash(url: string): string {
 }
 
 /** Stable key ordering for deterministic artifact bytes. */
-function sortKeys(key: string, value: unknown): unknown {
+function sortKeys(_key: string, value: unknown): unknown {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const sorted: Record<string, unknown> = {};
     const obj = value as Record<string, unknown>;
@@ -159,7 +159,5 @@ function sortKeys(key: string, value: unknown): unknown {
     }
     return sorted;
   }
-  // unused-var lint for key (keep param to match signature)
-  void key;
   return value;
 }
