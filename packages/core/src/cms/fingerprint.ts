@@ -11,20 +11,45 @@ const RULES: readonly Rule[] = [
   // WordPress
   { name: "wordpress", pattern: /wp-content\//, score: 3, label: "wp-content path" },
   { name: "wordpress", pattern: /wp-includes\//, score: 3, label: "wp-includes path" },
-  { name: "wordpress", pattern: /<meta name=["']generator["'] content=["']WordPress/i, score: 5, label: "generator meta" },
+  {
+    name: "wordpress",
+    pattern: /<meta name=["']generator["'] content=["']WordPress/i,
+    score: 5,
+    label: "generator meta",
+  },
   // Wix
   { name: "wix", pattern: /static\.wixstatic\.com/, score: 3, label: "wixstatic CDN" },
-  { name: "wix", pattern: /<meta name=["']generator["'] content=["']Wix\.com/i, score: 5, label: "Wix generator" },
+  {
+    name: "wix",
+    pattern: /<meta name=["']generator["'] content=["']Wix\.com/i,
+    score: 5,
+    label: "Wix generator",
+  },
   { name: "wix", pattern: /window\.wix/i, score: 2, label: "window.Wix" },
   { name: "wix", pattern: /viewer-model/, score: 2, label: "wix viewer-model" },
   // Squarespace
-  { name: "squarespace", pattern: /Static\.SQUARESPACE_CONTEXT/, score: 5, label: "SQUARESPACE_CONTEXT" },
+  {
+    name: "squarespace",
+    pattern: /Static\.SQUARESPACE_CONTEXT/,
+    score: 5,
+    label: "SQUARESPACE_CONTEXT",
+  },
   { name: "squarespace", pattern: /squarespace-cdn\.com/, score: 3, label: "Squarespace CDN" },
-  { name: "squarespace", pattern: /<meta name=["']generator["'] content=["']Squarespace/i, score: 5, label: "Squarespace generator" },
+  {
+    name: "squarespace",
+    pattern: /<meta name=["']generator["'] content=["']Squarespace/i,
+    score: 5,
+    label: "Squarespace generator",
+  },
   // Webflow
   { name: "webflow", pattern: /data-wf-page=/, score: 3, label: "data-wf-page" },
   { name: "webflow", pattern: /webflow\.com/, score: 2, label: "webflow.com asset" },
-  { name: "webflow", pattern: /<meta name=["']generator["'] content=["']Webflow/i, score: 5, label: "Webflow generator" },
+  {
+    name: "webflow",
+    pattern: /<meta name=["']generator["'] content=["']Webflow/i,
+    score: 5,
+    label: "Webflow generator",
+  },
   // Shopify
   { name: "shopify", pattern: /Shopify\.theme/, score: 4, label: "Shopify.theme" },
   { name: "shopify", pattern: /cdn\.shopify\.com/, score: 3, label: "Shopify CDN" },

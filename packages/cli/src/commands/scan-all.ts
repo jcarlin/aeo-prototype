@@ -1,8 +1,8 @@
+import { logger } from "@aeo/core/observability/logger";
+import { PolicySchema, type ScanId, ScanStateSchema } from "@aeo/core/types/scan";
+import { createStateStore } from "@aeo/state/factory";
 import type { Command } from "commander";
 import { z } from "zod";
-import { logger } from "@aeo/core/observability/logger";
-import { PolicySchema, ScanStateSchema, type ScanId } from "@aeo/core/types/scan";
-import { createStateStore } from "@aeo/state/factory";
 import { runScan } from "./scan.js";
 
 const ScanAllArgsSchema = z.object({

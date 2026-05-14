@@ -1,6 +1,6 @@
 import { Readability } from "@mozilla/readability";
-import { JSDOM } from "jsdom";
 import { getEncoding } from "js-tiktoken";
+import { JSDOM } from "jsdom";
 import type { AuditFinding } from "../../types/audit.js";
 import type { CrawledPage } from "../../types/crawl.js";
 import type { AuditCheck, AuditInput } from "../types.js";
@@ -36,8 +36,7 @@ const tokenBudgetCheck: AuditCheck = {
     const enc = getEncoding("o200k_base");
     const perPage: PageTokens[] = input.crawl.pages.map((p) => {
       const tokens = tokenizePage(p, enc);
-      const violation =
-        tokens > TOO_LARGE ? "too-large" : tokens < TOO_SMALL ? "too-small" : "ok";
+      const violation = tokens > TOO_LARGE ? "too-large" : tokens < TOO_SMALL ? "too-small" : "ok";
       return { url: p.url, tokens, violation };
     });
 
@@ -68,9 +67,10 @@ const tokenBudgetCheck: AuditCheck = {
         severity,
         pointsEarned,
         pointsPossible: WEIGHT,
-        message: severity === "pass"
-          ? `All ${perPage.length} pages fit within agent context windows (200–8000 tokens of main content).`
-          : `${violations}/${perPage.length} pages have token-budget violations: ${tooLarge.length} too-large (>${TOO_LARGE} tokens), ${tooSmall.length} too-thin (<${TOO_SMALL} tokens).`,
+        message:
+          severity === "pass"
+            ? `All ${perPage.length} pages fit within agent context windows (200–8000 tokens of main content).`
+            : `${violations}/${perPage.length} pages have token-budget violations: ${tooLarge.length} too-large (>${TOO_LARGE} tokens), ${tooSmall.length} too-thin (<${TOO_SMALL} tokens).`,
         remediation: severity === "pass" ? undefined : remediationCopy(tooLarge, tooSmall),
         evidence: {
           totalPages: perPage.length,

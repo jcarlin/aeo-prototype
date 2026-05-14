@@ -1,6 +1,6 @@
-import type { CrawlResult } from "../types/crawl.js";
-import type { AuditFinding } from "../types/audit.js";
 import type { ModelProvider } from "../llm/types.js";
+import type { AuditFinding } from "../types/audit.js";
+import type { CrawlResult } from "../types/crawl.js";
 import type { Vertical } from "../types/scan.js";
 
 export interface AuditCheck {

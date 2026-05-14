@@ -42,7 +42,11 @@ export const AI_BOTS: readonly BotRegistryEntry[] = [
 
   // Opt-out tokens — not crawlers, opt-out signals
   { ua: "Google-Extended", category: "opt-out-token", description: "Gemini training opt-out" },
-  { ua: "Applebot-Extended", category: "opt-out-token", description: "Apple Intelligence training opt-out" },
+  {
+    ua: "Applebot-Extended",
+    category: "opt-out-token",
+    description: "Apple Intelligence training opt-out",
+  },
 ];
 
 const BY_UA = new Map<string, BotRegistryEntry>(AI_BOTS.map((b) => [b.ua.toLowerCase(), b]));

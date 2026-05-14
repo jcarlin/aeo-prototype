@@ -66,9 +66,10 @@ const semanticHtmlCheck: AuditCheck = {
         severity,
         pointsEarned,
         pointsPossible: WEIGHT,
-        message: severity === "pass"
-          ? `${cleanCount}/${reports.length} pages have clean semantic HTML + metadata.`
-          : `${reports.length - cleanCount}/${reports.length} pages have semantic-HTML or metadata issues (${totalViolations} violations total, ${fatalCount} pages with fatal issues).`,
+        message:
+          severity === "pass"
+            ? `${cleanCount}/${reports.length} pages have clean semantic HTML + metadata.`
+            : `${reports.length - cleanCount}/${reports.length} pages have semantic-HTML or metadata issues (${totalViolations} violations total, ${fatalCount} pages with fatal issues).`,
         remediation: severity === "pass" ? undefined : buildRemediation(reports),
         evidence: {
           totalPages: reports.length,
@@ -98,7 +99,10 @@ function analyzePage(page: CrawledPage): PageReport {
   let prevLevel = 0;
   let skips = 0;
   for (const h of headings) {
-    const level = Number.parseInt((h as { tagName?: string; name?: string }).tagName?.[1] ?? "0", 10);
+    const level = Number.parseInt(
+      (h as { tagName?: string; name?: string }).tagName?.[1] ?? "0",
+      10,
+    );
     if (prevLevel > 0 && level > prevLevel + 1) skips++;
     prevLevel = level;
   }
@@ -142,11 +146,7 @@ function analyzePage(page: CrawledPage): PageReport {
   const hasViewport = $('meta[name="viewport"]').length > 0;
   if (!hasViewport) violations.push("missing <meta name=viewport>");
 
-  const fatal =
-    h1Count === 0 ||
-    !hasCanonical ||
-    titleText.length === 0 ||
-    metaDesc.length === 0;
+  const fatal = h1Count === 0 || !hasCanonical || titleText.length === 0 || metaDesc.length === 0;
 
   return {
     url: page.url,

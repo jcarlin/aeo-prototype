@@ -1,3 +1,5 @@
+import { logger } from "@aeo/core/observability/logger";
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -6,8 +8,6 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
-import { logger } from "@aeo/core/observability/logger";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
 
 /**
@@ -30,7 +30,10 @@ export class MultiplexStateStore implements StateStore {
     const primaryRef = await this.primary.createScan(input, id);
     try {
       const mirrorRef = await this.mirror.createScan(input, primaryRef.id);
-      return { ...primaryRef, ...(mirrorRef.githubIssue ? { githubIssue: mirrorRef.githubIssue } : {}) };
+      return {
+        ...primaryRef,
+        ...(mirrorRef.githubIssue ? { githubIssue: mirrorRef.githubIssue } : {}),
+      };
     } catch (err) {
       logger.warn({ err }, "Mirror createScan failed (continuing)");
       return primaryRef;

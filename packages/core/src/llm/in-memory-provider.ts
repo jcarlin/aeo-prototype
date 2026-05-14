@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { LlmError } from "../errors.js";
 import type { SqliteStore } from "../storage/sqlite.js";
 import type { ScanId } from "../types/scan.js";
@@ -83,12 +83,7 @@ export class InMemoryModelProvider implements ModelProvider {
     return parsed.data;
   }
 
-  // biome-ignore lint/correctness/useYield: returns an async iterable; events come from delegate calls
   async *runAgent(opts: AgentRunOptions): AsyncIterable<AgentEvent> {
-    // Walk through tools by routing the entire prompt through `generate`, then
-    // emit a single message + final event. Tests that need richer event streams
-    // can construct an event-stream fixture; this default is enough to drive
-    // the orchestrators in --dry-run.
     const usage: LlmUsage = {
       model: this.defaultModel,
       tokensIn: 0,

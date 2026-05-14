@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { ScanId } from "@aeo/core/types/scan";
+import { describe, expect, it } from "vitest";
 import { InMemoryStateStore } from "./in-memory.js";
 
 describe("InMemoryStateStore", () => {
@@ -39,8 +39,16 @@ describe("InMemoryStateStore", () => {
 
   it("findByState filters correctly", async () => {
     const store = new InMemoryStateStore();
-    const a = await store.createScan({ domain: "a.example", vertical: "plumber", city: "Austin, TX" });
-    const b = await store.createScan({ domain: "b.example", vertical: "plumber", city: "Austin, TX" });
+    const a = await store.createScan({
+      domain: "a.example",
+      vertical: "plumber",
+      city: "Austin, TX",
+    });
+    const b = await store.createScan({
+      domain: "b.example",
+      vertical: "plumber",
+      city: "Austin, TX",
+    });
     await store.transition(b, "audited");
     expect((await store.findByState("queued")).map((r) => r.id)).toEqual([a.id]);
     expect((await store.findByState("audited")).map((r) => r.id)).toEqual([b.id]);

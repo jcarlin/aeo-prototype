@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { GenerationError } from "../errors.js";
 import { logger } from "../observability/logger.js";
-import { sha256 } from "../util/hash.js";
 import type { ArtifactRecord, ScanId } from "../types/scan.js";
+import { sha256 } from "../util/hash.js";
 import type { AssetGenerator, GenerateInput } from "./types.js";
 
 export interface GenerateRunResult {

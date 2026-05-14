@@ -34,7 +34,14 @@ const jsonldCheck: AuditCheck = {
     const { pages, homeUrl } = input.crawl;
     const home = findHomePage(pages, homeUrl);
     if (!home) {
-      return [singleFinding("warn", 7, "Home page was not crawled — JSON-LD presence cannot be evaluated.", {})];
+      return [
+        singleFinding(
+          "warn",
+          7,
+          "Home page was not crawled — JSON-LD presence cannot be evaluated.",
+          {},
+        ),
+      ];
     }
 
     const homeSummary = summarizeJsonld(home);
@@ -50,7 +57,7 @@ const jsonldCheck: AuditCheck = {
           3,
           "The home page contains no JSON-LD structured data. AI agents cannot extract structured facts about your business (name, address, hours, services) without it.",
           { home: homeSummary, expectedTypes },
-          "Paste the generated `artifacts/schema.jsonld` into a `<script type=\"application/ld+json\">` tag in the `<head>` of your home page.",
+          'Paste the generated `artifacts/schema.jsonld` into a `<script type="application/ld+json">` tag in the `<head>` of your home page.',
         ),
       ];
     }
@@ -189,4 +196,3 @@ export function summarizeJsonld(page: CrawledPage): BlockSummary {
   };
   return result;
 }
-

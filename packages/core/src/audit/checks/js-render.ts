@@ -32,7 +32,11 @@ const jsRenderCheck: AuditCheck = {
     const home = findHome(pages, homeUrl);
     const homeJsOnly = home?.jsOnly ?? false;
     const jsOnlyCount = pages.filter((p) => p.jsOnly).length;
-    const examplePage = pickExampleJsOnlyPage(pages) ?? home ?? pages[0]!;
+    const firstPage = pages[0];
+    const examplePage = pickExampleJsOnlyPage(pages) ?? home ?? firstPage;
+    if (!examplePage) {
+      throw new Error("js-render: pages array is empty after non-empty guard (unreachable)");
+    }
 
     const exampleStaticLen = examplePage.staticTextLen;
     const exampleRenderedLen = examplePage.renderedTextLen ?? examplePage.staticTextLen;

@@ -1,5 +1,5 @@
-import Airtable from "airtable";
-import { ulid } from "ulid";
+import { StateStoreError } from "@aeo/core/errors";
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -8,8 +8,8 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
-import { StateStoreError } from "@aeo/core/errors";
+import Airtable from "airtable";
+import { ulid } from "ulid";
 import type { ScanUpdatePatch, StateStore } from "./types.js";
 
 export interface AirtableStateStoreOptions {
@@ -111,11 +111,9 @@ export class AirtableStateStore implements StateStore {
 
   async findByState(state: ScanState): Promise<readonly ScanRef[]> {
     try {
-      const records = await this.table
-        .select({ filterByFormula: `{state} = "${state}"` })
-        .all();
+      const records = await this.table.select({ filterByFormula: `{state} = "${state}"` }).all();
       return records.map((r) => ({
-        id: (r.get("scan_id") as string) as ScanId,
+        id: r.get("scan_id") as string as ScanId,
         airtableId: r.id,
       }));
     } catch (cause) {

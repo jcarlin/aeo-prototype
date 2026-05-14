@@ -25,7 +25,7 @@ describe("parseLlmsTxt", () => {
   });
 
   it("flags missing H1", () => {
-    const body = `## Section\n\n- [Link](https://x.example): note.\n`;
+    const body = "## Section\n\n- [Link](https://x.example): note.\n";
     const spec = parseLlmsTxt(body);
     expect(spec.valid).toBe(false);
     expect(spec.hasH1).toBe(false);
@@ -33,7 +33,7 @@ describe("parseLlmsTxt", () => {
   });
 
   it("flags multiple H1s", () => {
-    const body = `# A\n\n# B\n`;
+    const body = "# A\n\n# B\n";
     const spec = parseLlmsTxt(body);
     expect(spec.valid).toBe(false);
     expect(spec.issues.join(" ")).toMatch(/multiple H1/);

@@ -20,7 +20,7 @@ function makeInput(robotsTxt: string | null): AuditInput {
 
 describe("robots-ai check", () => {
   it("fails when OAI-SearchBot is disallowed", async () => {
-    const robots = `User-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n`;
+    const robots = "User-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n";
     const findings = await robotsAiCheck.run(makeInput(robots));
     expect(findings).toHaveLength(1);
     expect(findings[0]?.severity).toBe("fail");
@@ -28,7 +28,7 @@ describe("robots-ai check", () => {
   });
 
   it("fails (more severe) when Googlebot is disallowed", async () => {
-    const robots = `User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nAllow: /\n`;
+    const robots = "User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nAllow: /\n";
     const findings = await robotsAiCheck.run(makeInput(robots));
     expect(findings[0]?.severity).toBe("fail");
     expect(findings[0]?.message).toMatch(/Googlebot/);
@@ -41,7 +41,7 @@ describe("robots-ai check", () => {
   });
 
   it("passes when all search bots allowed and opt-out present", async () => {
-    const robots = `User-agent: *\nAllow: /\n\nUser-agent: Google-Extended\nDisallow: /\n`;
+    const robots = "User-agent: *\nAllow: /\n\nUser-agent: Google-Extended\nDisallow: /\n";
     const findings = await robotsAiCheck.run(makeInput(robots));
     expect(findings[0]?.severity).toBe("pass");
     expect(findings[0]?.pointsEarned).toBe(10);

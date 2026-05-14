@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import Handlebars from "handlebars";
 import { logger } from "../observability/logger.js";
 import type { CmsName } from "../types/crawl.js";
@@ -21,8 +21,13 @@ function loadTemplate(cms: CmsName): HandlebarsTemplateDelegate {
     const body = readFileSync(path, "utf-8");
     return Handlebars.compile(body, { noEscape: true });
   } catch (err) {
-    logger.warn({ cms, err: (err as Error).message }, "remediation: template missing, using unknown");
-    return Handlebars.compile(readFileSync(templatePathFor("unknown"), "utf-8"), { noEscape: true });
+    logger.warn(
+      { cms, err: (err as Error).message },
+      "remediation: template missing, using unknown",
+    );
+    return Handlebars.compile(readFileSync(templatePathFor("unknown"), "utf-8"), {
+      noEscape: true,
+    });
   }
 }
 

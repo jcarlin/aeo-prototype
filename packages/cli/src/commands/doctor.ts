@@ -1,8 +1,8 @@
 import { mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Command } from "commander";
 import { logger } from "@aeo/core/observability/logger";
 import { defaultDbPath } from "@aeo/core/storage/sqlite";
+import type { Command } from "commander";
 import { loadEnv } from "../env.js";
 
 interface Check {
@@ -83,7 +83,9 @@ export function registerDoctorCommand(program: Command): void {
       checks.push({
         name: "GitHub mirror",
         status: env?.GITHUB_MIRROR_ENABLED ? "pass" : "warn",
-        detail: env?.GITHUB_MIRROR_ENABLED ? "enabled" : "disabled (set GITHUB_MIRROR_ENABLED=true)",
+        detail: env?.GITHUB_MIRROR_ENABLED
+          ? "enabled"
+          : "disabled (set GITHUB_MIRROR_ENABLED=true)",
       });
 
       // Playwright Chromium (best-effort)

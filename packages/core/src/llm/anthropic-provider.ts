@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { zodToJsonSchema } from "../util/zod-to-json-schema.js";
 import { z } from "zod";
 import { LlmError } from "../errors.js";
 import type { SqliteStore } from "../storage/sqlite.js";
 import type { ScanId } from "../types/scan.js";
+import { zodToJsonSchema } from "../util/zod-to-json-schema.js";
 import { costUsd } from "./pricing.js";
 import type {
   AgentEvent,
@@ -56,7 +56,7 @@ export class AnthropicModelProvider implements ModelProvider {
         tool_choice: { type: "tool", name: "respond" },
       });
     } catch (cause) {
-      throw new LlmError(`Anthropic API call failed`, model, cause);
+      throw new LlmError("Anthropic API call failed", model, cause);
     }
 
     const latencyMs = Date.now() - start;
@@ -80,10 +80,7 @@ export class AnthropicModelProvider implements ModelProvider {
     }
     const parsed = opts.schema.safeParse(toolUse.input);
     if (!parsed.success) {
-      throw new LlmError(
-        `Tool output did not match schema: ${parsed.error.message}`,
-        model,
-      );
+      throw new LlmError(`Tool output did not match schema: ${parsed.error.message}`, model);
     }
     return parsed.data;
   }

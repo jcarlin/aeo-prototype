@@ -1,10 +1,10 @@
-import jsonldCheck from "./jsonld.js";
+import type { AuditCheck } from "../types.js";
 import jsRenderCheck from "./js-render.js";
+import jsonldCheck from "./jsonld.js";
 import llmsTxtCheck from "./llms-txt.js";
 import robotsAiCheck from "./robots-ai.js";
 import semanticHtmlCheck from "./semantic-html.js";
 import tokenBudgetCheck from "./token-budget.js";
-import type { AuditCheck } from "../types.js";
 
 /**
  * The v1 audit registry. Order matters only for report rendering. Per AGENTS.md

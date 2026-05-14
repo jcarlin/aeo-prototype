@@ -8,21 +8,33 @@ export class AeoError extends Error {
 }
 
 export class CrawlError extends AeoError {
-  constructor(message: string, public readonly url: string, cause?: unknown) {
+  constructor(
+    message: string,
+    public readonly url: string,
+    cause?: unknown,
+  ) {
     super(message, cause);
     this.name = "CrawlError";
   }
 }
 
 export class AuditError extends AeoError {
-  constructor(message: string, public readonly checkId: string, cause?: unknown) {
+  constructor(
+    message: string,
+    public readonly checkId: string,
+    cause?: unknown,
+  ) {
     super(message, cause);
     this.name = "AuditError";
   }
 }
 
 export class GenerationError extends AeoError {
-  constructor(message: string, public readonly generatorId: string, cause?: unknown) {
+  constructor(
+    message: string,
+    public readonly generatorId: string,
+    cause?: unknown,
+  ) {
     super(message, cause);
     this.name = "GenerationError";
   }
@@ -36,7 +48,11 @@ export class StateStoreError extends AeoError {
 }
 
 export class LlmError extends AeoError {
-  constructor(message: string, public readonly model: string, cause?: unknown) {
+  constructor(
+    message: string,
+    public readonly model: string,
+    cause?: unknown,
+  ) {
     super(message, cause);
     this.name = "LlmError";
   }

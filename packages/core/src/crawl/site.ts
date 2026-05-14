@@ -1,9 +1,9 @@
 import * as cheerio from "cheerio";
+import { fingerprintCmsFromHtmlSamples } from "../cms/fingerprint.js";
 import { logger } from "../observability/logger.js";
 import type { SqliteStore } from "../storage/sqlite.js";
 import type { CrawlResult, CrawledPage, SitemapEntry } from "../types/crawl.js";
 import type { ScanId } from "../types/scan.js";
-import { fingerprintCmsFromHtmlSamples } from "../cms/fingerprint.js";
 import { sha256 } from "../util/hash.js";
 import { compareRenderings, isContentRich } from "./compare.js";
 import { BrowserPool, renderedFetch } from "./rendered.js";
@@ -35,8 +35,10 @@ export async function crawlSite(urlOrDomain: string, opts: CrawlOptions): Promis
   log.info("crawl: starting");
 
   const [robots, sitemap] = await Promise.all([fetchRobots(origin), discoverSitemap(origin)]);
-  log.info({ robotsBytes: robots.text?.length ?? 0, sitemapEntries: sitemap.entries.length },
-    "crawl: robots+sitemap fetched");
+  log.info(
+    { robotsBytes: robots.text?.length ?? 0, sitemapEntries: sitemap.entries.length },
+    "crawl: robots+sitemap fetched",
+  );
 
   const urls = await selectUrls(homeUrl, sitemap.entries, maxPages);
   log.info({ count: urls.length }, "crawl: url list assembled");
@@ -54,14 +56,11 @@ export async function crawlSite(urlOrDomain: string, opts: CrawlOptions): Promis
 
     const successfulPages = pages.filter((p): p is CrawledPage => p !== null);
     const jsOnlyCount = successfulPages.filter((p) => p.jsOnly).length;
-    const jsOnlyPct = successfulPages.length > 0
-      ? Math.round((jsOnlyCount / successfulPages.length) * 100)
-      : 0;
+    const jsOnlyPct =
+      successfulPages.length > 0 ? Math.round((jsOnlyCount / successfulPages.length) * 100) : 0;
 
     const cms = fingerprintCmsFromHtmlSamples(
-      successfulPages
-        .map((p) => p.renderedHtml ?? p.staticHtml)
-        .slice(0, 5),
+      successfulPages.map((p) => p.renderedHtml ?? p.staticHtml).slice(0, 5),
     );
 
     log.info({ pages: successfulPages.length, jsOnlyPct, cms: cms.name }, "crawl: complete");
@@ -118,7 +117,7 @@ async function bfsFromHome(
           const abs = new URL(href, homeUrl).toString();
           if (!abs.startsWith(origin)) return;
           if (abs.includes("#") || abs.match(/\.(jpg|png|gif|pdf|zip|mp4|svg|webp)(\?|$)/i)) return;
-          const noHash = abs.split("#")[0]!;
+          const noHash = abs.split("#", 1)[0] ?? abs;
           if (exclude.has(noHash) || found.has(noHash)) return;
           found.add(noHash);
         } catch {

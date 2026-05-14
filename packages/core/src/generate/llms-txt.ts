@@ -117,14 +117,14 @@ function groupPages(pages: readonly CrawledPage[], homeUrl: string): readonly Gr
 function extractTitle(page: CrawledPage): string {
   const html = page.renderedHtml ?? page.staticHtml;
   const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (m && m[1]) return m[1].trim().slice(0, 80);
+  if (m?.[1]) return m[1].trim().slice(0, 80);
   return page.url;
 }
 
 function extractSnippet(page: CrawledPage): string {
   const html = page.renderedHtml ?? page.staticHtml;
   const m = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
-  return m && m[1] ? m[1].trim().slice(0, 160) : "Page on site.";
+  return m?.[1] ? m[1].trim().slice(0, 160) : "Page on site.";
 }
 
 function extractBusinessName(pages: readonly CrawledPage[], homeUrl: string): string {
@@ -133,8 +133,8 @@ function extractBusinessName(pages: readonly CrawledPage[], homeUrl: string): st
   if (!home) return "Site";
   const html = home.renderedHtml ?? home.staticHtml;
   const og = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)/i);
-  if (og && og[1]) return og[1].trim();
+  if (og?.[1]) return og[1].trim();
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (t && t[1]) return t[1].split(/[|—\-–·]/)[0]?.trim() ?? "Site";
+  if (t?.[1]) return t[1].split(/[|—\-–·]/)[0]?.trim() ?? "Site";
   return "Site";
 }

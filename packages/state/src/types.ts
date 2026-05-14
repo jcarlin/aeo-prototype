@@ -1,3 +1,4 @@
+import type { AuditFinding } from "@aeo/core/types/audit";
 import type {
   ArtifactKind,
   ScanId,
@@ -6,7 +7,6 @@ import type {
   ScanRef,
   ScanState,
 } from "@aeo/core/types/scan";
-import type { AuditFinding } from "@aeo/core/types/audit";
 
 export interface StateStore {
   readonly name: string;

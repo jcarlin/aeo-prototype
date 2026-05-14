@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
 import Handlebars from "handlebars";
 import { z } from "zod";

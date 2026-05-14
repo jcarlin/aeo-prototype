@@ -1,10 +1,34 @@
 import type { Place, PlacesClient, PlacesQuery } from "./types.js";
 
 const SAMPLE_PLACES: readonly Place[] = [
-  { name: "Acme Plumbing", domain: "acme-plumbing.example", website: "https://acme-plumbing.example", city: "Austin, TX", vertical: "plumber" },
-  { name: "Blue River Plumbing", domain: "blue-river-plumbing.example", website: "https://blue-river-plumbing.example", city: "Austin, TX", vertical: "plumber" },
-  { name: "Capital Pipes", domain: "capital-pipes.example", website: "https://capital-pipes.example", city: "Austin, TX", vertical: "plumber" },
-  { name: "Riverside Dental", domain: "riverside-dental.example", website: "https://riverside-dental.example", city: "Phoenix, AZ", vertical: "dentist" },
+  {
+    name: "Acme Plumbing",
+    domain: "acme-plumbing.example",
+    website: "https://acme-plumbing.example",
+    city: "Austin, TX",
+    vertical: "plumber",
+  },
+  {
+    name: "Blue River Plumbing",
+    domain: "blue-river-plumbing.example",
+    website: "https://blue-river-plumbing.example",
+    city: "Austin, TX",
+    vertical: "plumber",
+  },
+  {
+    name: "Capital Pipes",
+    domain: "capital-pipes.example",
+    website: "https://capital-pipes.example",
+    city: "Austin, TX",
+    vertical: "plumber",
+  },
+  {
+    name: "Riverside Dental",
+    domain: "riverside-dental.example",
+    website: "https://riverside-dental.example",
+    city: "Phoenix, AZ",
+    vertical: "dentist",
+  },
 ];
 
 export class InMemoryPlacesClient implements PlacesClient {

@@ -2,10 +2,10 @@ import { V1_CHECKS } from "@aeo/core/audit/checks";
 import { runAudit } from "@aeo/core/audit/runner";
 import type { AuditInput } from "@aeo/core/audit/types";
 import { BudgetExceededError } from "@aeo/core/errors";
-import { logger } from "@aeo/core/observability/logger";
 import type { ModelProvider } from "@aeo/core/llm/types";
-import type { CrawlResult } from "@aeo/core/types/crawl";
+import { logger } from "@aeo/core/observability/logger";
 import type { AuditResult } from "@aeo/core/types/audit";
+import type { CrawlResult } from "@aeo/core/types/crawl";
 import type { Vertical } from "@aeo/core/types/scan";
 
 export interface AuditOrchestratorOptions {
@@ -27,11 +27,12 @@ export interface AuditOrchestratorOptions {
  * `budgetUsd` is set, the orchestrator polls cumulative cost between steps and
  * throws `BudgetExceededError` if exceeded.
  */
-export async function runAuditOrchestrator(
-  opts: AuditOrchestratorOptions,
-): Promise<AuditResult> {
+export async function runAuditOrchestrator(opts: AuditOrchestratorOptions): Promise<AuditResult> {
   const log = logger.child({ scanId: opts.crawl.scanId, subagent: "audit" });
-  log.info({ checks: V1_CHECKS.length, provider: opts.modelProvider.name }, "audit: orchestrator start");
+  log.info(
+    { checks: V1_CHECKS.length, provider: opts.modelProvider.name },
+    "audit: orchestrator start",
+  );
 
   const input: AuditInput = {
     crawl: opts.crawl,

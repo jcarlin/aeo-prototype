@@ -1,9 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { Command } from "commander";
-import { Listr } from "listr2";
-import { ulid } from "ulid";
-import { z } from "zod";
 import { runAuditOrchestrator } from "@aeo/agents/audit-orchestrator";
 import { runGeneratorOrchestrator } from "@aeo/agents/generator-orchestrator";
 import { crawlSite } from "@aeo/core/crawl/site";
@@ -17,6 +13,10 @@ import type { ArtifactRecord, ScanId } from "@aeo/core/types/scan";
 import { PolicySchema, VerticalSchema } from "@aeo/core/types/scan";
 import { sha256 } from "@aeo/core/util/hash";
 import { createStateStore } from "@aeo/state/factory";
+import type { Command } from "commander";
+import { Listr } from "listr2";
+import { ulid } from "ulid";
+import { z } from "zod";
 import { loadEnv } from "../env.js";
 
 const ScanArgsSchema = z.object({
@@ -37,7 +37,10 @@ export function registerScanCommand(program: Command): void {
   program
     .command("scan <url>")
     .description("Run a full AEO audit on a website and produce remediation assets.")
-    .requiredOption("--vertical <vertical>", "plumber | dentist | lawyer | contractor | restaurant | other")
+    .requiredOption(
+      "--vertical <vertical>",
+      "plumber | dentist | lawyer | contractor | restaurant | other",
+    )
     .requiredOption("--city <city>", 'e.g. "Austin, TX"')
     .option("--max-pages <n>", "max pages to crawl (default 25)", (v) => Number.parseInt(v, 10), 25)
     .option("--output-dir <path>", "output dir (default ./out)", "./out")
